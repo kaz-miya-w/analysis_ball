@@ -1,0 +1,274 @@
+{% extends "base.html" %}
+
+{% block title %}ダッシュボード - Baseball Analytics System{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <h1 class="mb-4">
+                <i class="bi bi-speedometer2"></i>
+                ダッシュボード
+            </h1>
+        </div>
+    </div>
+
+    <!-- Summary Cards -->
+    <div class="row mb-4">
+        <div class="col-md-3 col-sm-6 mb-3">
+            <div class="card bg-primary text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <h6 class="card-title">総ドラフト指名数</h6>
+                            <h3 class="mb-0" id="total-draft-picks">-</h3>
+                        </div>
+                        <div class="align-self-center">
+                            <i class="bi bi-people-fill" style="font-size: 2rem;"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 col-sm-6 mb-3">
+            <div class="card bg-success text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <h6 class="card-title">成功選手数</h6>
+                            <h3 class="mb-0" id="successful-players">-</h3>
+                        </div>
+                        <div class="align-self-center">
+                            <i class="bi bi-trophy-fill" style="font-size: 2rem;"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 col-sm-6 mb-3">
+            <div class="card bg-info text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <h6 class="card-title">平均成功率</h6>
+                            <h3 class="mb-0" id="success-rate">-</h3>
+                        </div>
+                        <div class="align-self-center">
+                            <i class="bi bi-percent" style="font-size: 2rem;"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 col-sm-6 mb-3">
+            <div class="card bg-warning text-dark">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <h6 class="card-title">データ更新日</h6>
+                            <h6 class="mb-0" id="last-updated">-</h6>
+                        </div>
+                        <div class="align-self-center">
+                            <i class="bi bi-calendar-check" style="font-size: 2rem;"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Charts Row -->
+    <div class="row mb-4">
+        <div class="col-lg-8 mb-4">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="bi bi-bar-chart"></i>
+                        年別ドラフト成功率
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div id="yearly-success-chart" style="height: 400px;"></div>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-4 mb-4">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="bi bi-pie-chart"></i>
+                        ポジション別分布
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div id="position-distribution-chart" style="height: 400px;"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Team Performance and Recent Activity -->
+    <div class="row">
+        <div class="col-lg-6 mb-4">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="bi bi-building"></i>
+                        球団別成績トップ5
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>順位</th>
+                                    <th>球団</th>
+                                    <th>成功率</th>
+                                    <th>指名数</th>
+                                </tr>
+                            </thead>
+                            <tbody id="team-rankings">
+                                <tr>
+                                    <td colspan="4" class="text-center text-muted">
+                                        データを読み込み中...
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-6 mb-4">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="bi bi-clock-history"></i>
+                        最近の活動
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div id="recent-activity">
+                        <div class="text-center text-muted">
+                            データを読み込み中...
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    loadDashboardData();
+});
+
+async function loadDashboardData() {
+    try {
+        // Load dashboard summary data
+        const dashboardData = await window.baseballAnalytics.fetchData('/viz/dashboard/data');
+        
+        // Update summary cards (placeholder data for now)
+        document.getElementById('total-draft-picks').textContent = '1,234';
+        document.getElementById('successful-players').textContent = '456';
+        document.getElementById('success-rate').textContent = '37.0%';
+        document.getElementById('last-updated').textContent = '2024-01-15';
+        
+        // Create sample charts
+        createYearlySuccessChart();
+        createPositionDistributionChart();
+        updateTeamRankings();
+        updateRecentActivity();
+        
+    } catch (error) {
+        console.error('Failed to load dashboard data:', error);
+        window.baseballAnalytics.showNotification('ダッシュボードデータの読み込みに失敗しました', 'error');
+    }
+}
+
+function createYearlySuccessChart() {
+    const data = [{
+        x: ['2019', '2020', '2021', '2022', '2023'],
+        y: [35.2, 38.1, 33.7, 41.3, 36.8],
+        type: 'bar',
+        marker: {
+            color: '#0d6efd'
+        }
+    }];
+    
+    const layout = {
+        title: '',
+        xaxis: { title: '年度' },
+        yaxis: { title: '成功率 (%)' },
+        margin: { t: 20 }
+    };
+    
+    window.baseballAnalytics.createChart('yearly-success-chart', data, { layout });
+}
+
+function createPositionDistributionChart() {
+    const data = [{
+        labels: ['投手', '捕手', '内野手', '外野手'],
+        values: [45, 15, 25, 15],
+        type: 'pie',
+        marker: {
+            colors: ['#0d6efd', '#198754', '#ffc107', '#dc3545']
+        }
+    }];
+    
+    const layout = {
+        title: '',
+        margin: { t: 20 }
+    };
+    
+    window.baseballAnalytics.createChart('position-distribution-chart', data, { layout });
+}
+
+function updateTeamRankings() {
+    const rankings = [
+        { rank: 1, team: '広島東洋カープ', rate: '42.3%', picks: 156 },
+        { rank: 2, team: '福岡ソフトバンクホークス', rate: '40.1%', picks: 142 },
+        { rank: 3, team: '読売ジャイアンツ', rate: '38.7%', picks: 168 },
+        { rank: 4, team: '阪神タイガース', rate: '37.2%', picks: 151 },
+        { rank: 5, team: '中日ドラゴンズ', rate: '36.8%', picks: 147 }
+    ];
+    
+    const tbody = document.getElementById('team-rankings');
+    tbody.innerHTML = rankings.map(team => `
+        <tr>
+            <td><span class="badge bg-primary">${team.rank}</span></td>
+            <td>${team.team}</td>
+            <td><strong>${team.rate}</strong></td>
+            <td>${team.picks}</td>
+        </tr>
+    `).join('');
+}
+
+function updateRecentActivity() {
+    const activities = [
+        { time: '2時間前', action: 'ドラフトデータ更新', detail: '2023年度データを更新' },
+        { time: '5時間前', action: '選手成績収集', detail: '投手成績データを収集' },
+        { time: '1日前', action: '分析実行', detail: '球団別成功率を分析' },
+        { time: '2日前', action: 'データクリーニング', detail: '重複データを除去' }
+    ];
+    
+    const container = document.getElementById('recent-activity');
+    container.innerHTML = activities.map(activity => `
+        <div class="d-flex mb-3">
+            <div class="flex-shrink-0">
+                <i class="bi bi-clock text-muted"></i>
+            </div>
+            <div class="flex-grow-1 ms-3">
+                <h6 class="mb-1">${activity.action}</h6>
+                <p class="mb-1 text-muted small">${activity.detail}</p>
+                <small class="text-muted">${activity.time}</small>
+            </div>
+        </div>
+    `).join('');
+}
+</script>
+{% endblock %}

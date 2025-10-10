@@ -1,0 +1,274 @@
+{% extends "base.html" %}
+
+{% block title %}{{ page_title }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <h1 class="h3 mb-4">{{ page_title }}</h1>
+        </div>
+    </div>
+
+    {% if dashboard_data.error %}
+    <div class="alert alert-danger" role="alert">
+        <h4 class="alert-heading">エラー</h4>
+        <p>{{ dashboard_data.error }}</p>
+    </div>
+    {% else %}
+    
+    <!-- Summary Cards -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card bg-primary text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <h4 class="card-title">{{ dashboard_data.current_metrics|length }}</h4>
+                            <p class="card-text">監視中のメトリクス</p>
+                        </div>
+                        <div class="align-self-center">
+                            <i class="fas fa-chart-line fa-2x"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-3">
+            <div class="card bg-success text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <h4 class="card-title">
+                                {{ dashboard_data.current_metrics|selectattr('status', 'equalto', 'PASS')|list|length }}
+                            </h4>
+                            <p class="card-text">正常なメトリクス</p>
+                        </div>
+                        <div class="align-self-center">
+                            <i class="fas fa-check-circle fa-2x"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-3">
+            <div class="card bg-warning text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <h4 class="card-title">
+                                {{ dashboard_data.current_metrics|selectattr('status', 'equalto', 'FAIL')|list|length }}
+                            </h4>
+                            <p class="card-text">問題のあるメトリクス</p>
+                        </div>
+                        <div class="align-self-center">
+                            <i class="fas fa-exclamation-triangle fa-2x"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-3">
+            <div class="card bg-danger text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <h4 class="card-title">{{ dashboard_data.recent_alerts|length }}</h4>
+                            <p class="card-text">最近のアラート</p>
+                        </div>
+                        <div class="align-self-center">
+                            <i class="fas fa-bell fa-2x"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quality Trend Chart -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">品質トレンド (過去30日)</h5>
+                </div>
+                <div class="card-body">
+                    <div id="qualityTrendChart" style="height: 300px;"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Current Metrics Table -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="card-title mb-0">現在のメトリクス</h5>
+                    <div>
+                        <a href="{{ url_for('data_quality.quality_check') }}" class="btn btn-primary btn-sm">
+                            <i class="fas fa-play"></i> 品質チェック実行
+                        </a>
+                        <button class="btn btn-secondary btn-sm" onclick="refreshMetrics()">
+                            <i class="fas fa-sync"></i> 更新
+                        </button>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-striped">
+                            <thead>
+                                <tr>
+                                    <th>テーブル</th>
+                                    <th>メトリクス種別</th>
+                                    <th>値</th>
+                                    <th>ステータス</th>
+                                    <th>最終更新</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for metric in dashboard_data.current_metrics %}
+                                <tr>
+                                    <td>{{ metric.table_name }}</td>
+                                    <td>{{ metric.metric_type }}</td>
+                                    <td>
+                                        {% if metric.metric_type in ['completeness', 'duplicates', 'outliers'] %}
+                                            {{ "%.2f%%"|format(metric.metric_value * 100) }}
+                                        {% else %}
+                                            {{ metric.metric_value }}
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if metric.status == 'PASS' %}
+                                            <span class="badge badge-success">正常</span>
+                                        {% elif metric.status == 'FAIL' %}
+                                            <span class="badge badge-danger">問題あり</span>
+                                        {% else %}
+                                            <span class="badge badge-warning">警告</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>{{ metric.timestamp }}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent Alerts -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="card-title mb-0">最近のアラート</h5>
+                    <a href="{{ url_for('data_quality.alerts') }}" class="btn btn-outline-primary btn-sm">
+                        すべて表示
+                    </a>
+                </div>
+                <div class="card-body">
+                    {% if dashboard_data.recent_alerts %}
+                    <div class="table-responsive">
+                        <table class="table table-sm">
+                            <thead>
+                                <tr>
+                                    <th>種別</th>
+                                    <th>重要度</th>
+                                    <th>メッセージ</th>
+                                    <th>発生時刻</th>
+                                    <th>ステータス</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for alert in dashboard_data.recent_alerts[:5] %}
+                                <tr>
+                                    <td>{{ alert.alert_type }}</td>
+                                    <td>
+                                        {% if alert.severity == 'HIGH' %}
+                                            <span class="badge badge-danger">高</span>
+                                        {% elif alert.severity == 'MEDIUM' %}
+                                            <span class="badge badge-warning">中</span>
+                                        {% else %}
+                                            <span class="badge badge-info">低</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>{{ alert.message }}</td>
+                                    <td>{{ alert.timestamp }}</td>
+                                    <td>
+                                        {% if alert.resolved %}
+                                            <span class="badge badge-success">解決済み</span>
+                                        {% else %}
+                                            <span class="badge badge-warning">未解決</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <p class="text-muted">最近のアラートはありません。</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    {% endif %}
+</div>
+
+<script>
+// Quality trend chart
+function renderQualityTrendChart() {
+    const trendData = {{ dashboard_data.quality_trend|tojson }};
+    
+    const trace = {
+        x: trendData.map(d => d.date),
+        y: trendData.map(d => d.pass_rate * 100),
+        type: 'scatter',
+        mode: 'lines+markers',
+        name: '品質スコア',
+        line: {color: '#007bff'},
+        marker: {size: 6}
+    };
+    
+    const layout = {
+        title: '',
+        xaxis: {title: '日付'},
+        yaxis: {title: '品質スコア (%)', range: [0, 100]},
+        margin: {l: 50, r: 50, t: 20, b: 50}
+    };
+    
+    Plotly.newPlot('qualityTrendChart', [trace], layout, {responsive: true});
+}
+
+// Refresh metrics
+function refreshMetrics() {
+    fetch('/data-quality/api/metrics')
+        .then(response => response.json())
+        .then(data => {
+            if (data.status === 'success') {
+                location.reload();
+            } else {
+                alert('メトリクスの更新に失敗しました: ' + data.message);
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('メトリクスの更新中にエラーが発生しました');
+        });
+}
+
+// Initialize chart when page loads
+document.addEventListener('DOMContentLoaded', function() {
+    {% if not dashboard_data.error %}
+    renderQualityTrendChart();
+    {% endif %}
+});
+</script>
+{% endblock %}

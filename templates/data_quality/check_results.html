@@ -1,0 +1,253 @@
+{% extends "base.html" %}
+
+{% block title %}{{ page_title }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <h1 class="h3 mb-4">{{ page_title }}</h1>
+        </div>
+    </div>
+
+    <!-- Overall Status -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-body">
+                    <div class="d-flex align-items-center">
+                        {% if results.overall_status == 'PASS' %}
+                        <div class="text-success mr-3">
+                            <i class="fas fa-check-circle fa-3x"></i>
+                        </div>
+                        <div>
+                            <h4 class="text-success mb-1">品質チェック完了</h4>
+                            <p class="mb-0">すべてのチェック項目で問題は見つかりませんでした。</p>
+                        </div>
+                        {% elif results.overall_status == 'FAIL' %}
+                        <div class="text-warning mr-3">
+                            <i class="fas fa-exclamation-triangle fa-3x"></i>
+                        </div>
+                        <div>
+                            <h4 class="text-warning mb-1">品質問題を検出</h4>
+                            <p class="mb-0">{{ results.issues_found|length }}件の問題が見つかりました。詳細を確認してください。</p>
+                        </div>
+                        {% else %}
+                        <div class="text-danger mr-3">
+                            <i class="fas fa-times-circle fa-3x"></i>
+                        </div>
+                        <div>
+                            <h4 class="text-danger mb-1">チェック実行エラー</h4>
+                            <p class="mb-0">品質チェック中にエラーが発生しました。</p>
+                        </div>
+                        {% endif %}
+                        
+                        <div class="ml-auto">
+                            <small class="text-muted">実行時刻: {{ results.timestamp }}</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Summary Statistics -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card text-center">
+                <div class="card-body">
+                    <h3 class="text-primary">{{ results.tables_checked|length }}</h3>
+                    <p class="card-text">チェック対象テーブル</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-center">
+                <div class="card-body">
+                    <h3 class="text-success">
+                        {{ results.metrics.values()|selectattr('status', 'equalto', 'PASS')|list|length }}
+                    </h3>
+                    <p class="card-text">正常なメトリクス</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-center">
+                <div class="card-body">
+                    <h3 class="text-warning">
+                        {{ results.metrics.values()|selectattr('status', 'equalto', 'FAIL')|list|length }}
+                    </h3>
+                    <p class="card-text">問題のあるメトリクス</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-center">
+                <div class="card-body">
+                    <h3 class="text-info">{{ results.recommendations|length }}</h3>
+                    <p class="card-text">推奨アクション</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Issues Found -->
+    {% if results.issues_found %}
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header bg-warning text-dark">
+                    <h5 class="card-title mb-0">
+                        <i class="fas fa-exclamation-triangle"></i> 検出された問題
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <ul class="list-group list-group-flush">
+                        {% for issue in results.issues_found %}
+                        <li class="list-group-item">
+                            <i class="fas fa-exclamation-circle text-warning mr-2"></i>
+                            {{ issue }}
+                        </li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Recommendations -->
+    {% if results.recommendations %}
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header bg-info text-white">
+                    <h5 class="card-title mb-0">
+                        <i class="fas fa-lightbulb"></i> 推奨アクション
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <ul class="list-group list-group-flush">
+                        {% for recommendation in results.recommendations %}
+                        <li class="list-group-item">
+                            <i class="fas fa-arrow-right text-info mr-2"></i>
+                            {{ recommendation }}
+                        </li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Detailed Metrics by Table -->
+    {% if results.metrics %}
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">詳細メトリクス</h5>
+                </div>
+                <div class="card-body">
+                    <div class="accordion" id="metricsAccordion">
+                        {% for table_name, table_metrics in results.metrics.items() %}
+                        <div class="card">
+                            <div class="card-header" id="heading{{ loop.index }}">
+                                <h6 class="mb-0">
+                                    <button class="btn btn-link" type="button" data-toggle="collapse" 
+                                            data-target="#collapse{{ loop.index }}" aria-expanded="true">
+                                        {{ table_name }}
+                                        {% if table_metrics.status == 'PASS' %}
+                                            <span class="badge badge-success ml-2">正常</span>
+                                        {% elif table_metrics.status == 'FAIL' %}
+                                            <span class="badge badge-danger ml-2">問題あり</span>
+                                        {% else %}
+                                            <span class="badge badge-warning ml-2">警告</span>
+                                        {% endif %}
+                                    </button>
+                                </h6>
+                            </div>
+                            <div id="collapse{{ loop.index }}" class="collapse" 
+                                 data-parent="#metricsAccordion">
+                                <div class="card-body">
+                                    {% if table_metrics.metrics %}
+                                    <div class="row">
+                                        {% for metric_name, metric_data in table_metrics.metrics.items() %}
+                                        <div class="col-md-6 mb-3">
+                                            <div class="card bg-light">
+                                                <div class="card-body">
+                                                    <h6 class="card-title">{{ metric_name }}</h6>
+                                                    <p class="card-text">
+                                                        ステータス: 
+                                                        {% if metric_data.status == 'PASS' %}
+                                                            <span class="badge badge-success">正常</span>
+                                                        {% else %}
+                                                            <span class="badge badge-danger">問題あり</span>
+                                                        {% endif %}
+                                                    </p>
+                                                    {% if metric_data.issues %}
+                                                    <ul class="small">
+                                                        {% for issue in metric_data.issues %}
+                                                        <li>{{ issue }}</li>
+                                                        {% endfor %}
+                                                    </ul>
+                                                    {% endif %}
+                                                </div>
+                                            </div>
+                                        </div>
+                                        {% endfor %}
+                                    </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Actions -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-body">
+                    <h5 class="card-title">次のアクション</h5>
+                    <div class="btn-group" role="group">
+                        <a href="{{ url_for('data_quality.quality_check') }}" class="btn btn-primary">
+                            <i class="fas fa-redo"></i> 再チェック実行
+                        </a>
+                        <a href="{{ url_for('data_quality.dashboard') }}" class="btn btn-secondary">
+                            <i class="fas fa-tachometer-alt"></i> ダッシュボード
+                        </a>
+                        <a href="{{ url_for('data_quality.quality_report') }}" class="btn btn-info">
+                            <i class="fas fa-chart-bar"></i> 詳細レポート
+                        </a>
+                        {% if results.overall_status == 'FAIL' %}
+                        <button class="btn btn-warning" onclick="exportResults()">
+                            <i class="fas fa-download"></i> 結果をエクスポート
+                        </button>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function exportResults() {
+    const results = {{ results|tojson }};
+    const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(results, null, 2));
+    const downloadAnchorNode = document.createElement('a');
+    downloadAnchorNode.setAttribute("href", dataStr);
+    downloadAnchorNode.setAttribute("download", "quality_check_results.json");
+    document.body.appendChild(downloadAnchorNode);
+    downloadAnchorNode.click();
+    downloadAnchorNode.remove();
+}
+</script>
+{% endblock %}

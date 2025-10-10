@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+
+{% block title %}{{ page_title }}{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="row">
+        <div class="col-12">
+            <h1 class="h3 mb-4">{{ page_title }}</h1>
+        </div>
+    </div>
+
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">品質チェック設定</h5>
+                </div>
+                <div class="card-body">
+                    <form method="POST" id="qualityCheckForm">
+                        <div class="form-group">
+                            <label for="table_name">チェック対象テーブル</label>
+                            <select class="form-control" id="table_name" name="table_name">
+                                <option value="">すべてのテーブル</option>
+                                <option value="draft_picks">ドラフト指名データ</option>
+                                <option value="players">選手基本情報</option>
+                                <option value="pitcher_stats">投手成績</option>
+                                <option value="batter_stats">打者成績</option>
+                            </select>
+                            <small class="form-text text-muted">
+                                特定のテーブルのみをチェックする場合は選択してください。
+                            </small>
+                        </div>
+
+                        <div class="form-group">
+                            <div class="card bg-light">
+                                <div class="card-body">
+                                    <h6 class="card-title">実行される品質チェック項目</h6>
+                                    <ul class="mb-0">
+                                        <li><strong>データ完全性チェック</strong> - 必須フィールドの欠損率を確認</li>
+                                        <li><strong>重複データチェック</strong> - 重複レコードの検出</li>
+                                        <li><strong>外れ値チェック</strong> - 統計的外れ値の検出</li>
+                                        <li><strong>データ整合性チェック</strong> - ビジネスルールの検証</li>
+                                        <li><strong>データ品質メトリクス</strong> - 各種品質指標の計算</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <button type="submit" class="btn btn-primary" id="submitBtn">
+                                <i class="fas fa-play"></i> 品質チェック実行
+                            </button>
+                            <a href="{{ url_for('data_quality.dashboard') }}" class="btn btn-secondary">
+                                <i class="fas fa-arrow-left"></i> ダッシュボードに戻る
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Progress Modal -->
+    <div class="modal fade" id="progressModal" tabindex="-1" role="dialog" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered" role="document">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">品質チェック実行中</h5>
+                </div>
+                <div class="modal-body text-center">
+                    <div class="spinner-border text-primary" role="status">
+                        <span class="sr-only">実行中...</span>
+                    </div>
+                    <p class="mt-3">データ品質チェックを実行しています。しばらくお待ちください。</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.getElementById('qualityCheckForm').addEventListener('submit', function(e) {
+    // Show progress modal
+    $('#progressModal').modal({
+        backdrop: 'static',
+        keyboard: false
+    });
+    
+    // Disable submit button
+    document.getElementById('submitBtn').disabled = true;
+});
+</script>
+{% endblock %}

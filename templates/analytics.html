@@ -1,0 +1,1433 @@
+{% extends "base.html" %}
+
+{% block title %}分析 - Baseball Analytics System{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <h1 class="mb-4">
+                <i class="bi bi-graph-up"></i>
+                分析
+            </h1>
+        </div>
+    </div>
+
+    <!-- Analysis Controls -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="bi bi-sliders"></i>
+                        分析条件設定
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <form id="analysis-form">
+                        <div class="row">
+                            <div class="col-md-3 mb-3">
+                                <label for="analysis-type" class="form-label">分析タイプ</label>
+                                <select class="form-select" id="analysis-type" required>
+                                    <option value="">選択してください</option>
+                                    <option value="draft-success">ドラフト成功率</option>
+                                    <option value="team-performance">球団別成績</option>
+                                    <option value="position-analysis">ポジション別分析</option>
+                                    <option value="player-career">選手キャリア分析</option>
+                                    <option value="comparison">比較分析</option>
+                                </select>
+                            </div>
+                            <div class="col-md-2 mb-3">
+                                <label for="start-year" class="form-label">開始年度</label>
+                                <select class="form-select" id="start-year">
+                                    <option value="">選択</option>
+                                </select>
+                            </div>
+                            <div class="col-md-2 mb-3">
+                                <label for="end-year" class="form-label">終了年度</label>
+                                <select class="form-select" id="end-year">
+                                    <option value="">選択</option>
+                                </select>
+                            </div>
+                            <div class="col-md-2 mb-3">
+                                <label for="team-filter" class="form-label">球団</label>
+                                <select class="form-select" id="team-filter">
+                                    <option value="all">全球団</option>
+                                    <option value="giants">巨人</option>
+                                    <option value="tigers">阪神</option>
+                                    <option value="carp">広島</option>
+                                    <option value="dragons">中日</option>
+                                    <option value="swallows">ヤクルト</option>
+                                    <option value="baystars">DeNA</option>
+                                    <option value="hawks">ソフトバンク</option>
+                                    <option value="lions">西武</option>
+                                    <option value="marines">ロッテ</option>
+                                    <option value="eagles">楽天</option>
+                                    <option value="fighters">日本ハム</option>
+                                    <option value="buffaloes">オリックス</option>
+                                </select>
+                            </div>
+                            <div class="col-md-2 mb-3">
+                                <label for="position-filter" class="form-label">ポジション</label>
+                                <select class="form-select" id="position-filter">
+                                    <option value="all">全ポジション</option>
+                                    <option value="pitcher">投手</option>
+                                    <option value="catcher">捕手</option>
+                                    <option value="infielder">内野手</option>
+                                    <option value="outfielder">外野手</option>
+                                </select>
+                            </div>
+                            <div class="col-md-1 mb-3">
+                                <label class="form-label">&nbsp;</label>
+                                <div>
+                                    <button type="submit" class="btn btn-primary w-100">
+                                        <i class="bi bi-play-fill"></i>
+                                        実行
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Advanced Filters (Initially Hidden) -->
+                        <div class="row" id="advanced-filters" style="display: none;">
+                            <div class="col-12">
+                                <hr>
+                                <h6>詳細フィルター</h6>
+                            </div>
+                            <div class="col-md-3 mb-3" id="player-search-container" style="display: none;">
+                                <label for="player-search" class="form-label">選手検索</label>
+                                <input type="text" class="form-control" id="player-search" 
+                                       placeholder="選手名を入力">
+                                <div id="player-suggestions" class="dropdown-menu" style="display: none;">
+                                    <!-- Player suggestions will be inserted here -->
+                                </div>
+                            </div>
+                            <div class="col-md-3 mb-3">
+                                <label for="min-war" class="form-label">最小WAR</label>
+                                <input type="number" class="form-control" id="min-war" 
+                                       step="0.1" placeholder="例: 2.0">
+                            </div>
+                            <div class="col-md-3 mb-3">
+                                <label for="min-games" class="form-label">最小出場試合数</label>
+                                <input type="number" class="form-control" id="min-games" 
+                                       placeholder="例: 100">
+                            </div>
+                            <div class="col-md-3 mb-3">
+                                <label for="draft-round" class="form-label">指名順位</label>
+                                <select class="form-select" id="draft-round">
+                                    <option value="all">全順位</option>
+                                    <option value="1">1位</option>
+                                    <option value="2">2位</option>
+                                    <option value="3">3位</option>
+                                    <option value="4">4位</option>
+                                    <option value="5">5位</option>
+                                    <option value="6+">6位以降</option>
+                                </select>
+                            </div>
+                        </div>
+                        
+                        <div class="row">
+                            <div class="col-12">
+                                <button type="button" class="btn btn-outline-secondary btn-sm" id="toggle-advanced">
+                                    <i class="bi bi-chevron-down"></i>
+                                    詳細フィルター
+                                </button>
+                                <button type="button" class="btn btn-outline-info btn-sm ms-2" id="reset-filters">
+                                    <i class="bi bi-arrow-clockwise"></i>
+                                    リセット
+                                </button>
+                                <button type="button" class="btn btn-outline-success btn-sm ms-2" id="save-preset">
+                                    <i class="bi bi-bookmark"></i>
+                                    設定保存
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Analysis Results -->
+    <div class="row" id="analysis-results" style="display: none;">
+        <div class="col-12 mb-4">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="bi bi-clipboard-data"></i>
+                        分析結果
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div id="analysis-summary" class="mb-4">
+                        <!-- Analysis summary will be inserted here -->
+                    </div>
+                    <div class="row">
+                        <div class="col-lg-8 mb-4">
+                            <div id="main-chart" style="height: 400px;"></div>
+                        </div>
+                        <div class="col-lg-4 mb-4">
+                            <div id="secondary-chart" style="height: 400px;"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Detailed Analysis -->
+    <div class="row" id="detailed-analysis" style="display: none;">
+        <div class="col-lg-8 mb-4">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">
+                        <i class="bi bi-table"></i>
+                        詳細データ
+                    </h5>
+                    <div>
+                        <div class="btn-group btn-group-sm" role="group">
+                            <button type="button" class="btn btn-outline-primary" id="sort-by-name">
+                                <i class="bi bi-sort-alpha-down"></i>
+                                名前順
+                            </button>
+                            <button type="button" class="btn btn-outline-primary" id="sort-by-performance">
+                                <i class="bi bi-sort-numeric-down"></i>
+                                成績順
+                            </button>
+                            <button type="button" class="btn btn-outline-primary" id="sort-by-year">
+                                <i class="bi bi-calendar"></i>
+                                年度順
+                            </button>
+                        </div>
+                        <button type="button" class="btn btn-outline-secondary btn-sm ms-2" id="toggle-table-view">
+                            <i class="bi bi-grid-3x3-gap"></i>
+                            カード表示
+                        </button>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <!-- Table View -->
+                    <div id="table-view">
+                        <div class="mb-3">
+                            <input type="text" class="form-control" id="table-search" 
+                                   placeholder="データを検索...">
+                        </div>
+                        <div class="table-responsive">
+                            <table class="table table-hover" id="analysis-table">
+                                <thead id="table-header">
+                                    <!-- Table header will be inserted here -->
+                                </thead>
+                                <tbody id="table-body">
+                                    <!-- Table data will be inserted here -->
+                                </tbody>
+                            </table>
+                        </div>
+                        <nav>
+                            <ul class="pagination pagination-sm justify-content-center" id="table-pagination">
+                                <!-- Pagination will be inserted here -->
+                            </ul>
+                        </nav>
+                    </div>
+                    
+                    <!-- Card View -->
+                    <div id="card-view" style="display: none;">
+                        <div class="mb-3">
+                            <input type="text" class="form-control" id="card-search" 
+                                   placeholder="選手を検索...">
+                        </div>
+                        <div class="row" id="player-cards">
+                            <!-- Player cards will be inserted here -->
+                        </div>
+                        <nav>
+                            <ul class="pagination pagination-sm justify-content-center" id="card-pagination">
+                                <!-- Pagination will be inserted here -->
+                            </ul>
+                        </nav>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-4 mb-4">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="bi bi-info-circle"></i>
+                        分析情報
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div id="analysis-info">
+                        <!-- Analysis information will be inserted here -->
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Player Details Modal Trigger -->
+            <div class="card mt-3" id="selected-player-card" style="display: none;">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="bi bi-person-circle"></i>
+                        選手詳細
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div id="selected-player-info">
+                        <!-- Selected player information will be inserted here -->
+                    </div>
+                    <div class="mt-3">
+                        <button type="button" class="btn btn-primary btn-sm" id="view-player-details">
+                            <i class="bi bi-eye"></i>
+                            詳細表示
+                        </button>
+                        <button type="button" class="btn btn-outline-secondary btn-sm ms-2" id="compare-player">
+                            <i class="bi bi-plus-circle"></i>
+                            比較に追加
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Player Details Modal -->
+    <div class="modal fade" id="player-details-modal" tabindex="-1">
+        <div class="modal-dialog modal-xl">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">
+                        <i class="bi bi-person-badge"></i>
+                        選手詳細情報
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="row">
+                        <div class="col-md-4">
+                            <div class="card">
+                                <div class="card-header">
+                                    <h6 class="mb-0">基本情報</h6>
+                                </div>
+                                <div class="card-body" id="player-basic-info">
+                                    <!-- Player basic info will be inserted here -->
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-8">
+                            <div class="card">
+                                <div class="card-header">
+                                    <h6 class="mb-0">年別成績</h6>
+                                </div>
+                                <div class="card-body">
+                                    <div id="player-career-chart" style="height: 300px;"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="row mt-3">
+                        <div class="col-12">
+                            <div class="card">
+                                <div class="card-header">
+                                    <h6 class="mb-0">詳細成績</h6>
+                                </div>
+                                <div class="card-body">
+                                    <div class="table-responsive">
+                                        <table class="table table-sm" id="player-stats-table">
+                                            <!-- Player detailed stats will be inserted here -->
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-primary" id="export-player-data">
+                        <i class="bi bi-download"></i>
+                        データ出力
+                    </button>
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                        閉じる
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Export Options -->
+    <div class="row" id="export-options" style="display: none;">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="bi bi-download"></i>
+                        エクスポート
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="btn-group" role="group">
+                        <button type="button" class="btn btn-outline-primary" onclick="exportChart()">
+                            <i class="bi bi-image"></i>
+                            グラフをPNG出力
+                        </button>
+                        <button type="button" class="btn btn-outline-success" onclick="exportData()">
+                            <i class="bi bi-file-earmark-spreadsheet"></i>
+                            データをCSV出力
+                        </button>
+                        <button type="button" class="btn btn-outline-info" onclick="exportReport()">
+                            <i class="bi bi-file-earmark-pdf"></i>
+                            レポートをPDF出力
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    setupEventListeners();
+    initializeYearSelectors();
+    loadSavedPresets();
+});
+
+function setupEventListeners() {
+    document.getElementById('analysis-form').addEventListener('submit', handleAnalysis);
+    document.getElementById('analysis-type').addEventListener('change', updateFormFields);
+    document.getElementById('toggle-advanced').addEventListener('click', toggleAdvancedFilters);
+    document.getElementById('reset-filters').addEventListener('click', resetFilters);
+    document.getElementById('save-preset').addEventListener('click', savePreset);
+    document.getElementById('player-search').addEventListener('input', handlePlayerSearch);
+    document.getElementById('table-search').addEventListener('input', handleTableSearch);
+    document.getElementById('card-search').addEventListener('input', handleCardSearch);
+    document.getElementById('sort-by-name').addEventListener('click', () => sortTable('name'));
+    document.getElementById('sort-by-performance').addEventListener('click', () => sortTable('performance'));
+    document.getElementById('sort-by-year').addEventListener('click', () => sortTable('year'));
+    document.getElementById('toggle-table-view').addEventListener('click', toggleTableView);
+    document.getElementById('view-player-details').addEventListener('click', showPlayerDetailsModal);
+    document.getElementById('compare-player').addEventListener('click', addPlayerToComparison);
+    document.getElementById('export-player-data').addEventListener('click', exportPlayerData);
+}
+
+function initializeYearSelectors() {
+    const currentYear = new Date().getFullYear();
+    const startYear = 2000;
+    
+    const startYearSelect = document.getElementById('start-year');
+    const endYearSelect = document.getElementById('end-year');
+    
+    // Populate year selectors
+    for (let year = currentYear - 1; year >= startYear; year--) {
+        const startOption = new Option(year, year);
+        const endOption = new Option(year, year);
+        
+        startYearSelect.appendChild(startOption);
+        endYearSelect.appendChild(endOption);
+    }
+    
+    // Set default values
+    startYearSelect.value = 2019;
+    endYearSelect.value = currentYear - 1;
+}
+
+function updateFormFields() {
+    const analysisType = document.getElementById('analysis-type').value;
+    const playerSearchContainer = document.getElementById('player-search-container');
+    const advancedFilters = document.getElementById('advanced-filters');
+    
+    // Show/hide player search based on analysis type
+    if (analysisType === 'player-career' || analysisType === 'comparison') {
+        playerSearchContainer.style.display = 'block';
+        advancedFilters.style.display = 'block';
+        document.getElementById('toggle-advanced').style.display = 'none';
+    } else {
+        playerSearchContainer.style.display = 'none';
+        if (advancedFilters.style.display === 'block') {
+            document.getElementById('toggle-advanced').style.display = 'inline-block';
+        }
+    }
+}
+
+function toggleAdvancedFilters() {
+    const advancedFilters = document.getElementById('advanced-filters');
+    const toggleButton = document.getElementById('toggle-advanced');
+    const icon = toggleButton.querySelector('i');
+    
+    if (advancedFilters.style.display === 'none' || !advancedFilters.style.display) {
+        advancedFilters.style.display = 'block';
+        icon.className = 'bi bi-chevron-up';
+        toggleButton.innerHTML = '<i class="bi bi-chevron-up"></i> 詳細フィルター';
+    } else {
+        advancedFilters.style.display = 'none';
+        icon.className = 'bi bi-chevron-down';
+        toggleButton.innerHTML = '<i class="bi bi-chevron-down"></i> 詳細フィルター';
+    }
+}
+
+function resetFilters() {
+    document.getElementById('analysis-form').reset();
+    document.getElementById('start-year').value = 2019;
+    document.getElementById('end-year').value = new Date().getFullYear() - 1;
+    document.getElementById('team-filter').value = 'all';
+    document.getElementById('position-filter').value = 'all';
+    document.getElementById('draft-round').value = 'all';
+    document.getElementById('player-search').value = '';
+    document.getElementById('min-war').value = '';
+    document.getElementById('min-games').value = '';
+    
+    // Hide results
+    document.getElementById('analysis-results').style.display = 'none';
+    document.getElementById('detailed-analysis').style.display = 'none';
+    document.getElementById('export-options').style.display = 'none';
+}
+
+function savePreset() {
+    const formData = new FormData(document.getElementById('analysis-form'));
+    const preset = Object.fromEntries(formData.entries());
+    
+    const presetName = prompt('プリセット名を入力してください:');
+    if (presetName) {
+        const presets = JSON.parse(localStorage.getItem('analysisPresets') || '{}');
+        presets[presetName] = preset;
+        localStorage.setItem('analysisPresets', JSON.stringify(presets));
+        window.baseballAnalytics.showNotification(`プリセット "${presetName}" を保存しました`, 'success');
+    }
+}
+
+function loadSavedPresets() {
+    const presets = JSON.parse(localStorage.getItem('analysisPresets') || '{}');
+    if (Object.keys(presets).length > 0) {
+        // Add preset selector to the form
+        const presetSelector = document.createElement('select');
+        presetSelector.className = 'form-select form-select-sm';
+        presetSelector.innerHTML = '<option value="">保存済みプリセット</option>';
+        
+        Object.keys(presets).forEach(name => {
+            presetSelector.innerHTML += `<option value="${name}">${name}</option>`;
+        });
+        
+        presetSelector.addEventListener('change', function() {
+            if (this.value) {
+                loadPreset(presets[this.value]);
+            }
+        });
+        
+        document.getElementById('save-preset').parentNode.insertBefore(presetSelector, document.getElementById('save-preset'));
+    }
+}
+
+function loadPreset(preset) {
+    Object.keys(preset).forEach(key => {
+        const element = document.getElementById(key);
+        if (element) {
+            element.value = preset[key];
+        }
+    });
+}
+
+async function handlePlayerSearch(event) {
+    const query = event.target.value;
+    if (query.length < 2) {
+        document.getElementById('player-suggestions').style.display = 'none';
+        return;
+    }
+    
+    try {
+        const response = await window.baseballAnalytics.fetchData(`/analytics/players/search?q=${encodeURIComponent(query)}`);
+        displayPlayerSuggestions(response.players || []);
+    } catch (error) {
+        console.error('Player search failed:', error);
+    }
+}
+
+function displayPlayerSuggestions(players) {
+    const suggestionsContainer = document.getElementById('player-suggestions');
+    
+    if (players.length === 0) {
+        suggestionsContainer.style.display = 'none';
+        return;
+    }
+    
+    suggestionsContainer.innerHTML = players.map(player => 
+        `<a class="dropdown-item" href="#" onclick="selectPlayer('${player.id}', '${player.name}')">${player.name} (${player.team})</a>`
+    ).join('');
+    
+    suggestionsContainer.style.display = 'block';
+}
+
+function selectPlayer(playerId, playerName) {
+    document.getElementById('player-search').value = playerName;
+    document.getElementById('player-search').dataset.playerId = playerId;
+    document.getElementById('player-suggestions').style.display = 'none';
+}
+
+async function handleAnalysis(event) {
+    event.preventDefault();
+    
+    const analysisType = document.getElementById('analysis-type').value;
+    const startYear = document.getElementById('start-year').value;
+    const endYear = document.getElementById('end-year').value;
+    const teamFilter = document.getElementById('team-filter').value;
+    const positionFilter = document.getElementById('position-filter').value;
+    const draftRound = document.getElementById('draft-round').value;
+    const minWar = document.getElementById('min-war').value;
+    const minGames = document.getElementById('min-games').value;
+    const playerId = document.getElementById('player-search').dataset.playerId;
+    
+    if (!analysisType) {
+        window.baseballAnalytics.showNotification('分析タイプを選択してください', 'warning');
+        return;
+    }
+    
+    try {
+        // Show loading state
+        showLoadingState();
+        
+        // Build parameters
+        const params = {
+            start_year: startYear,
+            end_year: endYear,
+            team: teamFilter !== 'all' ? teamFilter : undefined,
+            position: positionFilter !== 'all' ? positionFilter : undefined,
+            round: draftRound !== 'all' ? draftRound : undefined,
+            min_war: minWar ? parseFloat(minWar) : undefined,
+            min_games: minGames ? parseInt(minGames) : undefined,
+            player_id: playerId
+        };
+        
+        // Execute analysis
+        const result = await executeAnalysis(analysisType, params);
+        
+        // Show results
+        showAnalysisResults(analysisType, result);
+        
+        window.baseballAnalytics.showNotification('分析が完了しました', 'success');
+        
+    } catch (error) {
+        console.error('Analysis failed:', error);
+        window.baseballAnalytics.showNotification('分析の実行に失敗しました', 'error');
+        hideLoadingState();
+    }
+}
+
+function showLoadingState() {
+    const button = document.querySelector('#analysis-form button[type="submit"]');
+    button.innerHTML = '<span class="loading-spinner"></span> 分析実行中...';
+    button.disabled = true;
+}
+
+function hideLoadingState() {
+    const button = document.querySelector('#analysis-form button[type="submit"]');
+    button.innerHTML = '<i class="bi bi-play-fill"></i> 実行';
+    button.disabled = false;
+}
+
+async function executeAnalysis(analysisType, params) {
+    let endpoint;
+    
+    switch (analysisType) {
+        case 'draft-success':
+            endpoint = '/analytics/draft-success';
+            break;
+        case 'team-performance':
+            endpoint = `/analytics/team-performance/${params.team}`;
+            break;
+        case 'position-analysis':
+            endpoint = '/analytics/position-success';
+            break;
+        case 'player-career':
+            endpoint = `/analytics/player-career/${params.player_id}`;
+            break;
+        case 'comparison':
+            endpoint = '/analytics/comparison';
+            break;
+        default:
+            throw new Error(`Unknown analysis type: ${analysisType}`);
+    }
+    
+    // Build query string
+    const queryParams = new URLSearchParams();
+    Object.keys(params).forEach(key => {
+        if (params[key] !== undefined && params[key] !== null && params[key] !== '') {
+            queryParams.append(key, params[key]);
+        }
+    });
+    
+    const fullEndpoint = queryParams.toString() ? `${endpoint}?${queryParams}` : endpoint;
+    return await window.baseballAnalytics.fetchData(fullEndpoint);
+}
+
+function showAnalysisResults(analysisType, result) {
+    hideLoadingState();
+    
+    // Show result sections
+    document.getElementById('analysis-results').style.display = 'block';
+    document.getElementById('detailed-analysis').style.display = 'block';
+    document.getElementById('export-options').style.display = 'block';
+    
+    // Store current result for export
+    window.currentAnalysisResult = result;
+    
+    // Generate results based on analysis type
+    switch (analysisType) {
+        case 'draft-success':
+            showDraftSuccessResults(result);
+            break;
+        case 'team-performance':
+            showTeamPerformanceResults(result);
+            break;
+        case 'position-analysis':
+            showPositionAnalysisResults(result);
+            break;
+        case 'player-career':
+            showPlayerCareerResults(result);
+            break;
+        case 'comparison':
+            showComparisonResults(result);
+            break;
+    }
+}
+
+function showDraftSuccessResults(result) {
+    const summary = result.summary || {};
+    const draftClasses = result.draft_classes || [];
+    const positionRates = result.position_success_rates || [];
+    
+    // Summary
+    document.getElementById('analysis-summary').innerHTML = `
+        <div class="row">
+            <div class="col-md-3">
+                <div class="text-center">
+                    <h4 class="text-primary">${(summary.avg_success_rate || 0).toFixed(1)}%</h4>
+                    <p class="mb-0">平均成功率</p>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="text-center">
+                    <h4 class="text-success">${summary.best_year ? summary.best_year.year : 'N/A'}</h4>
+                    <p class="mb-0">最高成功率年度</p>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="text-center">
+                    <h4 class="text-info">${summary.total_years_analyzed || 0}</h4>
+                    <p class="mb-0">分析年数</p>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="text-center">
+                    <h4 class="text-warning">${result.period || 'N/A'}</h4>
+                    <p class="mb-0">分析期間</p>
+                </div>
+            </div>
+        </div>
+    `;
+    
+    // Main chart - Draft success by year
+    if (draftClasses.length > 0) {
+        const mainChartData = [{
+            x: draftClasses.map(d => d.year.toString()),
+            y: draftClasses.map(d => d.success_rate),
+            type: 'bar',
+            marker: { color: '#0d6efd' },
+            name: '成功率'
+        }];
+        
+        const mainChartLayout = {
+            title: '年別ドラフト成功率',
+            xaxis: { title: '年度' },
+            yaxis: { title: '成功率 (%)' }
+        };
+        
+        window.baseballAnalytics.createChart('main-chart', mainChartData, { layout: mainChartLayout });
+    }
+    
+    // Secondary chart - Position success rates
+    if (positionRates.length > 0) {
+        const secondaryChartData = [{
+            x: positionRates.map(p => p.position),
+            y: positionRates.map(p => p.success_rate),
+            type: 'bar',
+            marker: { color: '#198754' },
+            name: 'ポジション別成功率'
+        }];
+        
+        const secondaryChartLayout = {
+            title: 'ポジション別成功率',
+            xaxis: { title: 'ポジション' },
+            yaxis: { title: '成功率 (%)' }
+        };
+        
+        window.baseballAnalytics.createChart('secondary-chart', secondaryChartData, { layout: secondaryChartLayout });
+    }
+    
+    // Table - Draft classes data
+    if (draftClasses.length > 0) {
+        const tableData = [
+            ['年度', '指名数', '成功数', '成功率', '平均WAR']
+        ];
+        
+        draftClasses.forEach(draft => {
+            tableData.push([
+                draft.year.toString(),
+                draft.total_picks.toString(),
+                draft.successful_picks.toString(),
+                `${draft.success_rate.toFixed(1)}%`,
+                draft.average_war_per_player.toFixed(2)
+            ]);
+        });
+        
+        updateAnalysisTable(tableData);
+    }
+    
+    // Analysis info
+    document.getElementById('analysis-info').innerHTML = `
+        <h6>分析概要</h6>
+        <p>${result.period}年のドラフト成功率を分析しました。</p>
+        <h6>主な発見</h6>
+        <ul>
+            ${summary.best_year ? `<li>${summary.best_year.year}年が最も成功率が高い（${summary.best_year.success_rate.toFixed(1)}%）</li>` : ''}
+            <li>平均成功率: ${(summary.avg_success_rate || 0).toFixed(1)}%</li>
+            <li>分析対象年数: ${summary.total_years_analyzed || 0}年</li>
+        </ul>
+        <h6>分析条件</h6>
+        <ul>
+            <li>対象期間: ${result.period}</li>
+            <li>成功基準: WAR 2.0以上または主要な活躍</li>
+            <li>データソース: ドラフト指名データ + 選手成績データ</li>
+        </ul>
+    `;
+}
+
+function showTeamPerformanceResults(result) {
+    const teamData = result.data || {};
+    const team = result.team || '';
+    const period = result.period || '';
+    
+    if (Object.keys(teamData).length === 0) {
+        document.getElementById('analysis-summary').innerHTML = `
+            <div class="alert alert-info">
+                <i class="bi bi-info-circle"></i>
+                ${team}の${period}年のドラフトデータが見つかりませんでした。
+            </div>
+        `;
+        return;
+    }
+    
+    // Summary
+    document.getElementById('analysis-summary').innerHTML = `
+        <div class="row">
+            <div class="col-md-3">
+                <div class="text-center">
+                    <h4 class="text-primary">${(teamData.overall_success_rate || 0).toFixed(1)}%</h4>
+                    <p class="mb-0">総合成功率</p>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="text-center">
+                    <h4 class="text-success">${teamData.total_picks || 0}</h4>
+                    <p class="mb-0">総指名数</p>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="text-center">
+                    <h4 class="text-info">${teamData.successful_picks || 0}</h4>
+                    <p class="mb-0">成功選手数</p>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="text-center">
+                    <h4 class="text-warning">${(teamData.average_war || 0).toFixed(2)}</h4>
+                    <p class="mb-0">平均WAR</p>
+                </div>
+            </div>
+        </div>
+    `;
+    
+    // Analysis info
+    document.getElementById('analysis-info').innerHTML = `
+        <h6>球団分析概要</h6>
+        <p>${team}の${period}年のドラフト成績を分析しました。</p>
+        <h6>成績詳細</h6>
+        <ul>
+            <li>総合成功率: ${(teamData.overall_success_rate || 0).toFixed(1)}%</li>
+            <li>総指名数: ${teamData.total_picks || 0}名</li>
+            <li>成功選手数: ${teamData.successful_picks || 0}名</li>
+            <li>平均WAR: ${(teamData.average_war || 0).toFixed(2)}</li>
+        </ul>
+    `;
+}
+
+function showPositionAnalysisResults(result) {
+    const positionData = result.data || [];
+    const summary = result.summary || {};
+    
+    // Summary
+    document.getElementById('analysis-summary').innerHTML = `
+        <div class="row">
+            <div class="col-md-3">
+                <div class="text-center">
+                    <h4 class="text-primary">${(summary.avg_success_rate || 0).toFixed(1)}%</h4>
+                    <p class="mb-0">平均成功率</p>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="text-center">
+                    <h4 class="text-success">${summary.best_position ? summary.best_position.position : 'N/A'}</h4>
+                    <p class="mb-0">最高成功率ポジション</p>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="text-center">
+                    <h4 class="text-info">${summary.positions_analyzed || 0}</h4>
+                    <p class="mb-0">分析ポジション数</p>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="text-center">
+                    <h4 class="text-warning">${summary.total_picks_analyzed || 0}</h4>
+                    <p class="mb-0">総分析選手数</p>
+                </div>
+            </div>
+        </div>
+    `;
+    
+    // Main chart - Position success rates
+    if (positionData.length > 0) {
+        const mainChartData = [{
+            x: positionData.map(p => p.position),
+            y: positionData.map(p => p.success_rate),
+            type: 'bar',
+            marker: { color: '#0d6efd' },
+            name: '成功率'
+        }];
+        
+        const mainChartLayout = {
+            title: 'ポジション別成功率',
+            xaxis: { title: 'ポジション' },
+            yaxis: { title: '成功率 (%)' }
+        };
+        
+        window.baseballAnalytics.createChart('main-chart', mainChartData, { layout: mainChartLayout });
+        
+        // Table
+        const tableData = [
+            ['ポジション', '指名数', '成功数', '成功率', '平均WAR']
+        ];
+        
+        positionData.forEach(pos => {
+            tableData.push([
+                pos.position,
+                pos.total_picks.toString(),
+                pos.successful_picks.toString(),
+                `${pos.success_rate.toFixed(1)}%`,
+                pos.avg_war.toFixed(2)
+            ]);
+        });
+        
+        updateAnalysisTable(tableData);
+    }
+    
+    // Analysis info
+    document.getElementById('analysis-info').innerHTML = `
+        <h6>ポジション分析概要</h6>
+        <p>${result.period}年のポジション別成功率を分析しました。</p>
+        <h6>主な発見</h6>
+        <ul>
+            ${summary.best_position ? `<li>${summary.best_position.position}が最も成功率が高い（${summary.best_position.success_rate.toFixed(1)}%）</li>` : ''}
+            <li>平均成功率: ${(summary.avg_success_rate || 0).toFixed(1)}%</li>
+            <li>分析対象選手数: ${summary.total_picks_analyzed || 0}名</li>
+        </ul>
+    `;
+}
+
+function showPlayerCareerResults(result) {
+    const careerTrajectory = result.career_trajectory || {};
+    const peakYears = result.peak_years || [];
+    const careerWar = result.career_war || 0;
+    const playerId = result.player_id || '';
+    
+    if (Object.keys(careerTrajectory).length === 0) {
+        document.getElementById('analysis-summary').innerHTML = `
+            <div class="alert alert-info">
+                <i class="bi bi-info-circle"></i>
+                選手ID ${playerId} のキャリアデータが見つかりませんでした。
+            </div>
+        `;
+        return;
+    }
+    
+    // Summary
+    document.getElementById('analysis-summary').innerHTML = `
+        <div class="row">
+            <div class="col-md-3">
+                <div class="text-center">
+                    <h4 class="text-primary">${careerWar.toFixed(1)}</h4>
+                    <p class="mb-0">通算WAR</p>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="text-center">
+                    <h4 class="text-success">${peakYears.length}</h4>
+                    <p class="mb-0">ピーク年数</p>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="text-center">
+                    <h4 class="text-info">${careerTrajectory.career_length || 0}</h4>
+                    <p class="mb-0">現役年数</p>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="text-center">
+                    <h4 class="text-warning">${careerTrajectory.peak_war || 0}</h4>
+                    <p class="mb-0">最高年間WAR</p>
+                </div>
+            </div>
+        </div>
+    `;
+    
+    // Analysis info
+    document.getElementById('analysis-info').innerHTML = `
+        <h6>選手キャリア分析</h6>
+        <p>選手ID: ${playerId}</p>
+        <h6>キャリア詳細</h6>
+        <ul>
+            <li>通算WAR: ${careerWar.toFixed(1)}</li>
+            <li>現役年数: ${careerTrajectory.career_length || 0}年</li>
+            <li>ピーク年数: ${peakYears.length}年</li>
+            <li>最高年間WAR: ${careerTrajectory.peak_war || 0}</li>
+        </ul>
+        ${peakYears.length > 0 ? `
+        <h6>ピーク年度</h6>
+        <ul>
+            ${peakYears.map(year => `<li>${year}年</li>`).join('')}
+        </ul>
+        ` : ''}
+    `;
+}
+
+function showComparisonResults(result) {
+    const comparisonType = result.comparison_type || '';
+    const data = result.data || [];
+    const summary = result.summary || {};
+    
+    // Summary based on comparison type
+    let summaryHtml = '';
+    if (comparisonType === 'players') {
+        summaryHtml = `
+            <div class="row">
+                <div class="col-md-4">
+                    <div class="text-center">
+                        <h4 class="text-primary">${summary.players_compared || 0}</h4>
+                        <p class="mb-0">比較選手数</p>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="text-center">
+                        <h4 class="text-success">${summary.best_player ? summary.best_player.player_name : 'N/A'}</h4>
+                        <p class="mb-0">最高評価選手</p>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="text-center">
+                        <h4 class="text-info">選手比較</h4>
+                        <p class="mb-0">分析タイプ</p>
+                    </div>
+                </div>
+            </div>
+        `;
+    } else if (comparisonType === 'years') {
+        summaryHtml = `
+            <div class="row">
+                <div class="col-md-4">
+                    <div class="text-center">
+                        <h4 class="text-primary">${summary.years_compared || 0}</h4>
+                        <p class="mb-0">比較年数</p>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="text-center">
+                        <h4 class="text-success">${summary.best_year ? summary.best_year.year : 'N/A'}</h4>
+                        <p class="mb-0">最高成功率年度</p>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="text-center">
+                        <h4 class="text-info">${summary.best_year ? summary.best_year.success_rate.toFixed(1) + '%' : 'N/A'}</h4>
+                        <p class="mb-0">最高成功率</p>
+                    </div>
+                </div>
+            </div>
+        `;
+    }
+    
+    document.getElementById('analysis-summary').innerHTML = summaryHtml;
+    
+    // Analysis info
+    document.getElementById('analysis-info').innerHTML = `
+        <h6>比較分析概要</h6>
+        <p>${comparisonType}の比較分析を実行しました。</p>
+        <h6>比較結果</h6>
+        <ul>
+            <li>比較タイプ: ${comparisonType}</li>
+            <li>データ件数: ${data.length}件</li>
+        </ul>
+    `;
+}
+
+function updateAnalysisTable(data) {
+    const header = document.getElementById('table-header');
+    const body = document.getElementById('table-body');
+    
+    // Store original data for sorting and filtering
+    window.currentTableData = data;
+    
+    // Update header
+    header.innerHTML = `<tr>${data[0].map((col, index) => 
+        `<th style="cursor: pointer;" onclick="sortTableByColumn(${index})">${col} <i class="bi bi-arrow-down-up"></i></th>`
+    ).join('')}</tr>`;
+    
+    // Update body
+    renderTableBody(data.slice(1));
+    
+    // Initialize pagination
+    initializeTablePagination(data.slice(1));
+}
+
+function renderTableBody(rows, page = 1, pageSize = 10) {
+    const body = document.getElementById('table-body');
+    const startIndex = (page - 1) * pageSize;
+    const endIndex = startIndex + pageSize;
+    const pageRows = rows.slice(startIndex, endIndex);
+    
+    body.innerHTML = pageRows.map((row, rowIndex) => 
+        `<tr onclick="selectTableRow(${startIndex + rowIndex})" style="cursor: pointer;">
+            ${row.map(cell => `<td>${cell}</td>`).join('')}
+        </tr>`
+    ).join('');
+}
+
+function initializeTablePagination(rows, pageSize = 10) {
+    const totalPages = Math.ceil(rows.length / pageSize);
+    const pagination = document.getElementById('table-pagination');
+    
+    if (totalPages <= 1) {
+        pagination.innerHTML = '';
+        return;
+    }
+    
+    let paginationHtml = '';
+    for (let i = 1; i <= totalPages; i++) {
+        paginationHtml += `
+            <li class="page-item ${i === 1 ? 'active' : ''}">
+                <a class="page-link" href="#" onclick="goToTablePage(${i})">${i}</a>
+            </li>
+        `;
+    }
+    
+    pagination.innerHTML = paginationHtml;
+}
+
+function goToTablePage(page) {
+    const rows = window.currentTableData ? window.currentTableData.slice(1) : [];
+    renderTableBody(rows, page);
+    
+    // Update active pagination
+    document.querySelectorAll('#table-pagination .page-item').forEach((item, index) => {
+        item.classList.toggle('active', index + 1 === page);
+    });
+}
+
+function sortTableByColumn(columnIndex) {
+    if (!window.currentTableData) return;
+    
+    const header = window.currentTableData[0];
+    const rows = window.currentTableData.slice(1);
+    
+    // Toggle sort direction
+    window.sortDirection = window.sortDirection === 'asc' ? 'desc' : 'asc';
+    
+    rows.sort((a, b) => {
+        const aVal = a[columnIndex];
+        const bVal = b[columnIndex];
+        
+        // Try to parse as numbers
+        const aNum = parseFloat(aVal.replace(/[^\d.-]/g, ''));
+        const bNum = parseFloat(bVal.replace(/[^\d.-]/g, ''));
+        
+        if (!isNaN(aNum) && !isNaN(bNum)) {
+            return window.sortDirection === 'asc' ? aNum - bNum : bNum - aNum;
+        } else {
+            return window.sortDirection === 'asc' ? 
+                aVal.localeCompare(bVal) : bVal.localeCompare(aVal);
+        }
+    });
+    
+    window.currentTableData = [header, ...rows];
+    renderTableBody(rows);
+    initializeTablePagination(rows);
+}
+
+function selectTableRow(rowIndex) {
+    // Highlight selected row
+    document.querySelectorAll('#table-body tr').forEach((row, index) => {
+        row.classList.toggle('table-active', index === rowIndex % 10);
+    });
+    
+    // Show player details if available
+    if (window.currentTableData && window.currentTableData.length > rowIndex + 1) {
+        const rowData = window.currentTableData[rowIndex + 1];
+        showSelectedPlayerInfo(rowData);
+    }
+}
+
+function showSelectedPlayerInfo(rowData) {
+    const selectedPlayerCard = document.getElementById('selected-player-card');
+    const selectedPlayerInfo = document.getElementById('selected-player-info');
+    
+    // Extract player information from row data
+    const playerInfo = `
+        <h6>${rowData[0] || 'Unknown'}</h6>
+        <p class="mb-1"><strong>詳細:</strong> ${rowData.slice(1).join(' | ')}</p>
+        <small class="text-muted">クリックして詳細を表示</small>
+    `;
+    
+    selectedPlayerInfo.innerHTML = playerInfo;
+    selectedPlayerCard.style.display = 'block';
+    
+    // Store selected player data
+    window.selectedPlayerData = rowData;
+}
+
+function handleTableSearch(event) {
+    const query = event.target.value.toLowerCase();
+    if (!window.currentTableData) return;
+    
+    const header = window.currentTableData[0];
+    const allRows = window.currentTableData.slice(1);
+    
+    const filteredRows = allRows.filter(row => 
+        row.some(cell => cell.toString().toLowerCase().includes(query))
+    );
+    
+    renderTableBody(filteredRows);
+    initializeTablePagination(filteredRows);
+}
+
+function handleCardSearch(event) {
+    const query = event.target.value.toLowerCase();
+    const cards = document.querySelectorAll('#player-cards .card');
+    
+    cards.forEach(card => {
+        const text = card.textContent.toLowerCase();
+        card.style.display = text.includes(query) ? 'block' : 'none';
+    });
+}
+
+function sortTable(sortType) {
+    // Implementation depends on current data structure
+    window.baseballAnalytics.showNotification(`${sortType}でソート中...`, 'info');
+}
+
+function toggleTableView() {
+    const tableView = document.getElementById('table-view');
+    const cardView = document.getElementById('card-view');
+    const toggleButton = document.getElementById('toggle-table-view');
+    
+    if (tableView.style.display === 'none') {
+        tableView.style.display = 'block';
+        cardView.style.display = 'none';
+        toggleButton.innerHTML = '<i class="bi bi-grid-3x3-gap"></i> カード表示';
+    } else {
+        tableView.style.display = 'none';
+        cardView.style.display = 'block';
+        toggleButton.innerHTML = '<i class="bi bi-table"></i> テーブル表示';
+        generatePlayerCards();
+    }
+}
+
+function generatePlayerCards() {
+    if (!window.currentTableData) return;
+    
+    const cardsContainer = document.getElementById('player-cards');
+    const rows = window.currentTableData.slice(1);
+    
+    const cardsHtml = rows.map((row, index) => `
+        <div class="col-md-6 col-lg-4 mb-3">
+            <div class="card h-100" onclick="selectPlayerCard(${index})">
+                <div class="card-body">
+                    <h6 class="card-title">${row[0] || 'Unknown'}</h6>
+                    <p class="card-text small">
+                        ${row.slice(1, 4).map((cell, i) => 
+                            `<span class="badge bg-secondary me-1">${cell}</span>`
+                        ).join('')}
+                    </p>
+                    <div class="mt-2">
+                        ${row.slice(4).map((cell, i) => 
+                            `<small class="text-muted d-block">${window.currentTableData[0][i + 4]}: ${cell}</small>`
+                        ).join('')}
+                    </div>
+                </div>
+            </div>
+        </div>
+    `).join('');
+    
+    cardsContainer.innerHTML = cardsHtml;
+}
+
+function selectPlayerCard(cardIndex) {
+    // Highlight selected card
+    document.querySelectorAll('#player-cards .card').forEach((card, index) => {
+        card.classList.toggle('border-primary', index === cardIndex);
+    });
+    
+    // Show player details
+    if (window.currentTableData && window.currentTableData.length > cardIndex + 1) {
+        const rowData = window.currentTableData[cardIndex + 1];
+        showSelectedPlayerInfo(rowData);
+    }
+}
+
+function showPlayerDetailsModal() {
+    if (!window.selectedPlayerData) {
+        window.baseballAnalytics.showNotification('選手を選択してください', 'warning');
+        return;
+    }
+    
+    // Populate modal with player data
+    const basicInfo = document.getElementById('player-basic-info');
+    const playerData = window.selectedPlayerData;
+    
+    basicInfo.innerHTML = `
+        <p><strong>選手名:</strong> ${playerData[0] || 'Unknown'}</p>
+        <p><strong>詳細情報:</strong></p>
+        <ul class="list-unstyled">
+            ${playerData.slice(1).map((data, index) => 
+                `<li><strong>${window.currentTableData[0][index + 1]}:</strong> ${data}</li>`
+            ).join('')}
+        </ul>
+    `;
+    
+    // Show modal
+    const modal = new bootstrap.Modal(document.getElementById('player-details-modal'));
+    modal.show();
+    
+    // Load additional player data if available
+    loadPlayerCareerData(playerData[0]);
+}
+
+async function loadPlayerCareerData(playerName) {
+    try {
+        // This would typically make an API call to get detailed player data
+        const careerChart = document.getElementById('player-career-chart');
+        const statsTable = document.getElementById('player-stats-table');
+        
+        // Placeholder implementation
+        careerChart.innerHTML = '<p class="text-center text-muted">キャリアデータを読み込み中...</p>';
+        statsTable.innerHTML = '<p class="text-center text-muted">詳細成績を読み込み中...</p>';
+        
+        // Simulate API call
+        setTimeout(() => {
+            careerChart.innerHTML = '<p class="text-center text-muted">キャリアグラフは実装予定です</p>';
+            statsTable.innerHTML = '<p class="text-center text-muted">詳細成績テーブルは実装予定です</p>';
+        }, 1000);
+        
+    } catch (error) {
+        console.error('Failed to load player career data:', error);
+    }
+}
+
+function addPlayerToComparison() {
+    if (!window.selectedPlayerData) {
+        window.baseballAnalytics.showNotification('選手を選択してください', 'warning');
+        return;
+    }
+    
+    // Add to comparison list (stored in localStorage)
+    const comparisonList = JSON.parse(localStorage.getItem('playerComparison') || '[]');
+    const playerName = window.selectedPlayerData[0];
+    
+    if (!comparisonList.includes(playerName)) {
+        comparisonList.push(playerName);
+        localStorage.setItem('playerComparison', JSON.stringify(comparisonList));
+        window.baseballAnalytics.showNotification(`${playerName}を比較リストに追加しました`, 'success');
+    } else {
+        window.baseballAnalytics.showNotification(`${playerName}は既に比較リストに含まれています`, 'info');
+    }
+}
+
+function exportPlayerData() {
+    if (!window.selectedPlayerData) {
+        window.baseballAnalytics.showNotification('選手を選択してください', 'warning');
+        return;
+    }
+    
+    // Create CSV data
+    const headers = window.currentTableData[0];
+    const data = window.selectedPlayerData;
+    
+    const csvContent = [headers.join(','), data.join(',')].join('\n');
+    const blob = new Blob([csvContent], { type: 'text/csv' });
+    const url = window.URL.createObjectURL(blob);
+    
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${data[0]}_data.csv`;
+    a.click();
+    
+    window.URL.revokeObjectURL(url);
+    window.baseballAnalytics.showNotification('データを出力しました', 'success');
+}
+
+function exportChart() {
+    window.baseballAnalytics.exportChart('main-chart', 'analysis-chart');
+}
+
+function exportData() {
+    if (!window.currentAnalysisResult) {
+        window.baseballAnalytics.showNotification('分析結果がありません', 'warning');
+        return;
+    }
+    
+    // Convert analysis result to CSV
+    const data = window.currentAnalysisResult;
+    let csvContent = '';
+    
+    if (data.draft_classes) {
+        csvContent = 'Year,Total Picks,Successful Picks,Success Rate,Average WAR\n';
+        data.draft_classes.forEach(draft => {
+            csvContent += `${draft.year},${draft.total_picks},${draft.successful_picks},${draft.success_rate},${draft.average_war_per_player}\n`;
+        });
+    } else if (data.data && Array.isArray(data.data)) {
+        // Generic data export
+        const headers = Object.keys(data.data[0] || {});
+        csvContent = headers.join(',') + '\n';
+        data.data.forEach(row => {
+            csvContent += headers.map(h => row[h] || '').join(',') + '\n';
+        });
+    }
+    
+    if (csvContent) {
+        const blob = new Blob([csvContent], { type: 'text/csv' });
+        const url = window.URL.createObjectURL(blob);
+        
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'analysis_data.csv';
+        a.click();
+        
+        window.URL.revokeObjectURL(url);
+        window.baseballAnalytics.showNotification('データを出力しました', 'success');
+    } else {
+        window.baseballAnalytics.showNotification('出力可能なデータがありません', 'warning');
+    }
+}
+
+function exportReport() {
+    window.baseballAnalytics.showNotification('PDF出力機能は実装予定です', 'info');
+}
+</script>
+{% endblock %}

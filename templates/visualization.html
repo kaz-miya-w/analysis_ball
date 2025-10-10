@@ -1,0 +1,833 @@
+{% extends "base.html" %}
+
+{% block title %}可視化 - Baseball Analytics System{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <h1 class="mb-4">
+                <i class="bi bi-bar-chart"></i>
+                可視化
+            </h1>
+        </div>
+    </div>
+
+    <!-- Chart Type Selection -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="bi bi-palette"></i>
+                        グラフ設定
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <form id="chart-config-form">
+                        <div class="row">
+                            <div class="col-md-3 mb-3">
+                                <label for="chart-type" class="form-label">グラフタイプ</label>
+                                <select class="form-select" id="chart-type" required>
+                                    <option value="">選択してください</option>
+                                    <option value="bar">棒グラフ</option>
+                                    <option value="line">線グラフ</option>
+                                    <option value="scatter">散布図</option>
+                                    <option value="pie">円グラフ</option>
+                                    <option value="heatmap">ヒートマップ</option>
+                                    <option value="box">箱ひげ図</option>
+                                </select>
+                            </div>
+                            <div class="col-md-3 mb-3">
+                                <label for="data-source" class="form-label">データソース</label>
+                                <select class="form-select" id="data-source">
+                                    <option value="draft-success">ドラフト成功率</option>
+                                    <option value="team-performance">球団成績</option>
+                                    <option value="player-stats">選手成績</option>
+                                    <option value="position-analysis">ポジション分析</option>
+                                </select>
+                            </div>
+                            <div class="col-md-3 mb-3">
+                                <label for="time-period" class="form-label">期間</label>
+                                <select class="form-select" id="time-period">
+                                    <option value="all">全期間</option>
+                                    <option value="recent-5">直近5年</option>
+                                    <option value="recent-10">直近10年</option>
+                                    <option value="custom">カスタム</option>
+                                </select>
+                            </div>
+                            <div class="col-md-3 mb-3">
+                                <label class="form-label">&nbsp;</label>
+                                <div>
+                                    <button type="submit" class="btn btn-primary">
+                                        <i class="bi bi-graph-up"></i>
+                                        グラフ生成
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Chart Display Area -->
+    <div class="row mb-4" id="chart-display" style="display: none;">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">
+                        <i class="bi bi-graph-up-arrow"></i>
+                        <span id="chart-title">グラフ</span>
+                    </h5>
+                    <div class="btn-group" role="group">
+                        <button type="button" class="btn btn-sm btn-outline-primary" onclick="toggleFullscreen()">
+                            <i class="bi bi-fullscreen"></i>
+                        </button>
+                        <button type="button" class="btn btn-sm btn-outline-success" onclick="downloadChart()">
+                            <i class="bi bi-download"></i>
+                        </button>
+                        <button type="button" class="btn btn-sm btn-outline-info" onclick="shareChart()">
+                            <i class="bi bi-share"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div id="main-visualization" style="height: 500px;"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Chart Controls -->
+    <div class="row mb-4" id="chart-controls" style="display: none;">
+        <div class="col-lg-8 mb-4">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="bi bi-sliders"></i>
+                        インタラクティブ操作
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-4 mb-3">
+                            <label for="filter-team" class="form-label">球団フィルター</label>
+                            <select class="form-select" id="filter-team" onchange="updateChart()">
+                                <option value="all">全球団</option>
+                                <option value="giants">読売ジャイアンツ</option>
+                                <option value="tigers">阪神タイガース</option>
+                                <option value="carp">広島東洋カープ</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label for="filter-position" class="form-label">ポジションフィルター</label>
+                            <select class="form-select" id="filter-position" onchange="updateChart()">
+                                <option value="all">全ポジション</option>
+                                <option value="pitcher">投手</option>
+                                <option value="catcher">捕手</option>
+                                <option value="infielder">内野手</option>
+                                <option value="outfielder">外野手</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label for="metric-selector" class="form-label">指標選択</label>
+                            <select class="form-select" id="metric-selector" onchange="updateChart()">
+                                <option value="success-rate">成功率</option>
+                                <option value="war">WAR</option>
+                                <option value="games">出場試合数</option>
+                                <option value="years">現役年数</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-12">
+                            <label for="year-range-slider" class="form-label">年度範囲</label>
+                            <input type="range" class="form-range" id="year-range-slider" 
+                                   min="2010" max="2023" value="2020" onchange="updateChart()">
+                            <div class="d-flex justify-content-between">
+                                <small>2010</small>
+                                <small id="current-year">2020</small>
+                                <small>2023</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-4 mb-4">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="bi bi-info-circle"></i>
+                        グラフ情報
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div id="chart-info">
+                        <p class="text-muted">グラフを生成すると、ここに詳細情報が表示されます。</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Chart Gallery -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="bi bi-collection"></i>
+                        グラフギャラリー
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="row" id="chart-gallery">
+                        <div class="col-md-4 mb-3">
+                            <div class="card chart-preview" onclick="loadPresetChart('draft-success-by-round')">
+                                <div class="card-body text-center">
+                                    <i class="bi bi-bar-chart-fill text-primary" style="font-size: 2rem;"></i>
+                                    <h6 class="mt-2">指名順位別成功率</h6>
+                                    <p class="text-muted small">棒グラフ</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <div class="card chart-preview" onclick="loadPresetChart('team-performance-trend')">
+                                <div class="card-body text-center">
+                                    <i class="bi bi-graph-up text-success" style="font-size: 2rem;"></i>
+                                    <h6 class="mt-2">球団成績推移</h6>
+                                    <p class="text-muted small">線グラフ</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <div class="card chart-preview" onclick="loadPresetChart('position-distribution')">
+                                <div class="card-body text-center">
+                                    <i class="bi bi-pie-chart-fill text-warning" style="font-size: 2rem;"></i>
+                                    <h6 class="mt-2">ポジション分布</h6>
+                                    <p class="text-muted small">円グラフ</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <div class="card chart-preview" onclick="loadPresetChart('war-correlation')">
+                                <div class="card-body text-center">
+                                    <i class="bi bi-scatter-chart text-info" style="font-size: 2rem;"></i>
+                                    <h6 class="mt-2">WAR相関分析</h6>
+                                    <p class="text-muted small">散布図</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <div class="card chart-preview" onclick="loadPresetChart('performance-heatmap')">
+                                <div class="card-body text-center">
+                                    <i class="bi bi-grid-3x3-gap-fill text-danger" style="font-size: 2rem;"></i>
+                                    <h6 class="mt-2">成績ヒートマップ</h6>
+                                    <p class="text-muted small">ヒートマップ</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <div class="card chart-preview" onclick="loadPresetChart('stats-distribution')">
+                                <div class="card-body text-center">
+                                    <i class="bi bi-box text-secondary" style="font-size: 2rem;"></i>
+                                    <h6 class="mt-2">成績分布</h6>
+                                    <p class="text-muted small">箱ひげ図</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    setupEventListeners();
+});
+
+function setupEventListeners() {
+    document.getElementById('chart-config-form').addEventListener('submit', handleChartGeneration);
+    document.getElementById('year-range-slider').addEventListener('input', updateYearDisplay);
+}
+
+function updateYearDisplay() {
+    const slider = document.getElementById('year-range-slider');
+    document.getElementById('current-year').textContent = slider.value;
+}
+
+async function handleChartGeneration(event) {
+    event.preventDefault();
+    
+    const chartType = document.getElementById('chart-type').value;
+    const dataSource = document.getElementById('data-source').value;
+    const timePeriod = document.getElementById('time-period').value;
+    
+    if (!chartType) {
+        window.baseballAnalytics.showNotification('グラフタイプを選択してください', 'warning');
+        return;
+    }
+    
+    try {
+        showLoadingState();
+        
+        // API経由でグラフを生成
+        const response = await fetch('/api/viz/chart/generate', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                chart_type: chartType,
+                data_source: dataSource,
+                time_period: timePeriod,
+                filters: getCurrentFilters()
+            })
+        });
+        
+        const result = await response.json();
+        
+        if (result.success) {
+            displayGeneratedChart(result.chart_data, result.data_info);
+            showChartDisplay();
+            window.baseballAnalytics.showNotification('グラフを生成しました', 'success');
+        } else {
+            throw new Error(result.message);
+        }
+        
+    } catch (error) {
+        console.error('Chart generation failed:', error);
+        window.baseballAnalytics.showNotification(`グラフの生成に失敗しました: ${error.message}`, 'error');
+    } finally {
+        hideLoadingState();
+    }
+}
+
+function showLoadingState() {
+    const button = document.querySelector('#chart-config-form button[type="submit"]');
+    button.innerHTML = '<span class="loading-spinner"></span> 生成中...';
+    button.disabled = true;
+}
+
+function hideLoadingState() {
+    const button = document.querySelector('#chart-config-form button[type="submit"]');
+    button.innerHTML = '<i class="bi bi-graph-up"></i> グラフ生成';
+    button.disabled = false;
+}
+
+function displayGeneratedChart(chartData, dataInfo) {
+    const parsedData = typeof chartData === 'string' ? JSON.parse(chartData) : chartData;
+    
+    let data, layout, title;
+    
+    if (parsedData.data && parsedData.layout) {
+        // API から返されたPlotlyデータを使用
+        data = parsedData.data;
+        layout = parsedData.layout;
+        title = layout.title || 'グラフ';
+    } else {
+        // フォールバック: HTMLから抽出
+        const htmlContent = parsedData.html;
+        if (htmlContent) {
+            // HTMLをiframeで表示
+            const container = document.getElementById('main-visualization');
+            container.innerHTML = `<iframe srcdoc="${htmlContent.replace(/"/g, '&quot;')}" 
+                                           style="width: 100%; height: 500px; border: none;"></iframe>`;
+            title = 'グラフ';
+        } else {
+            throw new Error('グラフデータの形式が不正です');
+        }
+    }
+    
+    if (data && layout) {
+        document.getElementById('chart-title').textContent = title;
+        
+        // インタラクティブ設定を追加
+        const config = {
+            displayModeBar: true,
+            displaylogo: false,
+            modeBarButtonsToAdd: ['pan2d', 'select2d', 'lasso2d', 'resetScale2d'],
+            responsive: true,
+            locale: 'ja'
+        };
+        
+        window.baseballAnalytics.createChart('main-visualization', data, { layout, config });
+        
+        // グラフ情報を更新
+        updateChartInfoFromData(dataInfo);
+    }
+}
+
+function generateBarChart(dataSource) {
+    const data = [{
+        x: ['1位', '2位', '3位', '4位', '5位', '6位以降'],
+        y: [78.5, 52.3, 41.7, 32.1, 24.8, 15.2],
+        type: 'bar',
+        marker: { color: '#0d6efd' }
+    }];
+    
+    const layout = {
+        title: '',
+        xaxis: { title: '指名順位' },
+        yaxis: { title: '成功率 (%)' },
+        margin: { t: 20 }
+    };
+    
+    return { data, layout, title: '指名順位別成功率' };
+}
+
+function generateLineChart(dataSource) {
+    const data = [{
+        x: ['2019', '2020', '2021', '2022', '2023'],
+        y: [35.2, 38.1, 33.7, 41.3, 36.8],
+        type: 'scatter',
+        mode: 'lines+markers',
+        marker: { color: '#198754' }
+    }];
+    
+    const layout = {
+        title: '',
+        xaxis: { title: '年度' },
+        yaxis: { title: '成功率 (%)' },
+        margin: { t: 20 }
+    };
+    
+    return { data, layout, title: '年別成功率推移' };
+}
+
+function generateScatterChart(dataSource) {
+    const data = [{
+        x: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+        y: [8.2, 6.5, 5.1, 4.3, 3.8, 3.2, 2.9, 2.1, 1.8, 1.2],
+        mode: 'markers',
+        type: 'scatter',
+        marker: { 
+            color: '#ffc107',
+            size: 10
+        }
+    }];
+    
+    const layout = {
+        title: '',
+        xaxis: { title: '指名順位' },
+        yaxis: { title: 'WAR' },
+        margin: { t: 20 }
+    };
+    
+    return { data, layout, title: 'WAR vs 指名順位' };
+}
+
+function generatePieChart(dataSource) {
+    const data = [{
+        labels: ['投手', '捕手', '内野手', '外野手'],
+        values: [45, 15, 25, 15],
+        type: 'pie',
+        marker: {
+            colors: ['#0d6efd', '#198754', '#ffc107', '#dc3545']
+        }
+    }];
+    
+    const layout = {
+        title: '',
+        margin: { t: 20 }
+    };
+    
+    return { data, layout, title: 'ポジション別分布' };
+}
+
+function generateHeatmapChart(dataSource) {
+    const data = [{
+        z: [[1, 20, 30], [20, 1, 60], [30, 60, 1]],
+        x: ['巨人', '阪神', '広島'],
+        y: ['投手', '野手', '捕手'],
+        type: 'heatmap',
+        colorscale: 'Viridis'
+    }];
+    
+    const layout = {
+        title: '',
+        margin: { t: 20 }
+    };
+    
+    return { data, layout, title: '球団×ポジション成績ヒートマップ' };
+}
+
+function generateBoxChart(dataSource) {
+    const data = [{
+        y: [2.1, 3.5, 4.2, 5.8, 6.1, 7.3, 8.9, 9.2, 10.1, 11.5],
+        type: 'box',
+        name: 'WAR分布',
+        marker: { color: '#dc3545' }
+    }];
+    
+    const layout = {
+        title: '',
+        yaxis: { title: 'WAR' },
+        margin: { t: 20 }
+    };
+    
+    return { data, layout, title: 'WAR分布（箱ひげ図）' };
+}
+
+function showChartDisplay() {
+    document.getElementById('chart-display').style.display = 'block';
+    document.getElementById('chart-controls').style.display = 'block';
+}
+
+function updateChartInfo(chartType, dataSource, timePeriod) {
+    const info = document.getElementById('chart-info');
+    info.innerHTML = `
+        <h6>グラフ情報</h6>
+        <ul class="list-unstyled">
+            <li><strong>タイプ:</strong> ${getChartTypeName(chartType)}</li>
+            <li><strong>データソース:</strong> ${getDataSourceName(dataSource)}</li>
+            <li><strong>期間:</strong> ${getTimePeriodName(timePeriod)}</li>
+            <li><strong>データ件数:</strong> 1,234件</li>
+            <li><strong>最終更新:</strong> 2024-01-15</li>
+        </ul>
+        <h6>操作方法</h6>
+        <ul class="small">
+            <li>グラフをドラッグしてパン</li>
+            <li>マウスホイールでズーム</li>
+            <li>データポイントをクリックで詳細表示</li>
+        </ul>
+    `;
+}
+
+function getChartTypeName(type) {
+    const names = {
+        'bar': '棒グラフ',
+        'line': '線グラフ',
+        'scatter': '散布図',
+        'pie': '円グラフ',
+        'heatmap': 'ヒートマップ',
+        'box': '箱ひげ図'
+    };
+    return names[type] || type;
+}
+
+function getDataSourceName(source) {
+    const names = {
+        'draft-success': 'ドラフト成功率',
+        'team-performance': '球団成績',
+        'player-stats': '選手成績',
+        'position-analysis': 'ポジション分析'
+    };
+    return names[source] || source;
+}
+
+function getTimePeriodName(period) {
+    const names = {
+        'all': '全期間',
+        'recent-5': '直近5年',
+        'recent-10': '直近10年',
+        'custom': 'カスタム'
+    };
+    return names[period] || period;
+}
+
+function getCurrentFilters() {
+    return {
+        team: document.getElementById('filter-team').value,
+        position: document.getElementById('filter-position').value,
+        metric: document.getElementById('metric-selector').value,
+        year: document.getElementById('year-range-slider').value
+    };
+}
+
+function updateChartInfoFromData(dataInfo) {
+    const info = document.getElementById('chart-info');
+    const totalRecords = dataInfo?.total_records || 0;
+    const columns = dataInfo?.columns || [];
+    const dateRange = dataInfo?.date_range;
+    
+    info.innerHTML = `
+        <h6>グラフ情報</h6>
+        <ul class="list-unstyled">
+            <li><strong>データ件数:</strong> ${totalRecords.toLocaleString()}件</li>
+            <li><strong>カラム数:</strong> ${columns.length}個</li>
+            ${dateRange ? `<li><strong>期間:</strong> ${dateRange.start} ～ ${dateRange.end}</li>` : ''}
+            <li><strong>最終更新:</strong> ${new Date().toLocaleDateString('ja-JP')}</li>
+        </ul>
+        <h6>操作方法</h6>
+        <ul class="small">
+            <li>グラフをドラッグしてパン</li>
+            <li>マウスホイールでズーム</li>
+            <li>データポイントをクリックで詳細表示</li>
+            <li>ツールバーから各種操作が可能</li>
+        </ul>
+    `;
+}
+
+async function updateChart() {
+    const chartType = document.getElementById('chart-type').value;
+    const dataSource = document.getElementById('data-source').value;
+    const timePeriod = document.getElementById('time-period').value;
+    
+    if (!chartType) {
+        window.baseballAnalytics.showNotification('グラフタイプを選択してください', 'warning');
+        return;
+    }
+    
+    try {
+        showLoadingState();
+        
+        const response = await fetch('/api/viz/chart/generate', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                chart_type: chartType,
+                data_source: dataSource,
+                time_period: timePeriod,
+                filters: getCurrentFilters()
+            })
+        });
+        
+        const result = await response.json();
+        
+        if (result.success) {
+            displayGeneratedChart(result.chart_data, result.data_info);
+            window.baseballAnalytics.showNotification('グラフを更新しました', 'success');
+        } else {
+            throw new Error(result.message);
+        }
+        
+    } catch (error) {
+        console.error('Chart update failed:', error);
+        window.baseballAnalytics.showNotification(`グラフの更新に失敗しました: ${error.message}`, 'error');
+    } finally {
+        hideLoadingState();
+    }
+}
+
+function toggleFullscreen() {
+    const chartContainer = document.getElementById('chart-display');
+    
+    if (!document.fullscreenElement) {
+        chartContainer.requestFullscreen().then(() => {
+            chartContainer.classList.add('fullscreen-chart');
+            window.baseballAnalytics.showNotification('フルスクリーンモードに切り替えました', 'info');
+        }).catch(err => {
+            console.error('Fullscreen failed:', err);
+            window.baseballAnalytics.showNotification('フルスクリーンに切り替えできませんでした', 'warning');
+        });
+    } else {
+        document.exitFullscreen().then(() => {
+            chartContainer.classList.remove('fullscreen-chart');
+            window.baseballAnalytics.showNotification('フルスクリーンモードを終了しました', 'info');
+        });
+    }
+}
+
+async function downloadChart() {
+    try {
+        const chartElement = document.getElementById('main-visualization');
+        if (!chartElement) {
+            throw new Error('グラフが見つかりません');
+        }
+        
+        // Plotlyのダウンロード機能を使用
+        const filename = `baseball-analytics-chart-${new Date().toISOString().split('T')[0]}`;
+        
+        if (window.Plotly && window.Plotly.downloadImage) {
+            await window.Plotly.downloadImage('main-visualization', {
+                format: 'png',
+                width: 1200,
+                height: 800,
+                filename: filename
+            });
+            window.baseballAnalytics.showNotification('グラフをダウンロードしました', 'success');
+        } else {
+            // フォールバック: API経由でエクスポート
+            const response = await fetch('/api/viz/chart/export', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    chart_data: getCurrentChartData(),
+                    format: 'png',
+                    filename: filename
+                })
+            });
+            
+            const result = await response.json();
+            if (result.success) {
+                // ダウンロードリンクを作成
+                const link = document.createElement('a');
+                link.href = result.export_url;
+                link.download = result.filename;
+                link.click();
+                window.baseballAnalytics.showNotification('グラフをダウンロードしました', 'success');
+            } else {
+                throw new Error(result.message);
+            }
+        }
+        
+    } catch (error) {
+        console.error('Chart download failed:', error);
+        window.baseballAnalytics.showNotification(`ダウンロードに失敗しました: ${error.message}`, 'error');
+    }
+}
+
+function shareChart() {
+    const chartTitle = document.getElementById('chart-title').textContent;
+    const shareData = {
+        title: `Baseball Analytics - ${chartTitle}`,
+        text: `野球分析システムで生成したグラフ: ${chartTitle}`,
+        url: window.location.href
+    };
+    
+    if (navigator.share) {
+        navigator.share(shareData).then(() => {
+            window.baseballAnalytics.showNotification('グラフを共有しました', 'success');
+        }).catch(err => {
+            console.error('Share failed:', err);
+            fallbackShare(shareData);
+        });
+    } else {
+        fallbackShare(shareData);
+    }
+}
+
+function fallbackShare(shareData) {
+    // クリップボードにURLをコピー
+    navigator.clipboard.writeText(shareData.url).then(() => {
+        window.baseballAnalytics.showNotification('URLをクリップボードにコピーしました', 'info');
+    }).catch(() => {
+        // 手動選択用のテキストエリアを表示
+        const textarea = document.createElement('textarea');
+        textarea.value = shareData.url;
+        document.body.appendChild(textarea);
+        textarea.select();
+        document.execCommand('copy');
+        document.body.removeChild(textarea);
+        window.baseballAnalytics.showNotification('URLをクリップボードにコピーしました', 'info');
+    });
+}
+
+async function loadPresetChart(chartId) {
+    try {
+        showLoadingState();
+        
+        const response = await fetch(`/api/viz/chart/preset/${chartId}`);
+        const result = await response.json();
+        
+        if (result.success) {
+            // プリセット設定をフォームに反映
+            const config = result.config;
+            document.getElementById('chart-type').value = config.chart_type;
+            document.getElementById('data-source').value = config.data_source;
+            
+            // グラフを表示
+            displayGeneratedChart(result.chart_data, { total_records: 0 });
+            showChartDisplay();
+            
+            window.baseballAnalytics.showNotification(`プリセット「${chartId}」を読み込みました`, 'success');
+        } else {
+            throw new Error(result.message);
+        }
+        
+    } catch (error) {
+        console.error('Preset chart loading failed:', error);
+        window.baseballAnalytics.showNotification(`プリセットの読み込みに失敗しました: ${error.message}`, 'error');
+    } finally {
+        hideLoadingState();
+    }
+}
+
+function getCurrentChartData() {
+    // 現在表示されているグラフのデータを取得
+    const chartElement = document.getElementById('main-visualization');
+    if (chartElement && chartElement.data) {
+        return {
+            data: chartElement.data,
+            layout: chartElement.layout
+        };
+    }
+    return null;
+}
+</script>
+
+<style>
+.chart-preview {
+    cursor: pointer;
+    transition: transform 0.2s ease;
+}
+
+.chart-preview:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+}
+
+.fullscreen-chart {
+    position: fixed !important;
+    top: 0 !important;
+    left: 0 !important;
+    width: 100vw !important;
+    height: 100vh !important;
+    z-index: 9999 !important;
+    background: white !important;
+}
+
+.fullscreen-chart .card-body {
+    height: calc(100vh - 120px) !important;
+}
+
+.fullscreen-chart #main-visualization {
+    height: calc(100vh - 120px) !important;
+}
+
+.loading-spinner {
+    display: inline-block;
+    width: 16px;
+    height: 16px;
+    border: 2px solid #f3f3f3;
+    border-top: 2px solid #0d6efd;
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+}
+
+.chart-controls-active {
+    border-left: 4px solid #0d6efd;
+}
+
+.filter-active {
+    background-color: #e3f2fd;
+    border-color: #2196f3;
+}
+
+#main-visualization {
+    min-height: 400px;
+    border: 1px solid #dee2e6;
+    border-radius: 0.375rem;
+    background: #fafafa;
+}
+
+.chart-info-highlight {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    border-radius: 0.5rem;
+    padding: 1rem;
+}
+
+.preset-chart-active {
+    border: 2px solid #0d6efd;
+    background-color: #e7f3ff;
+}
+</style>
+{% endblock %}

@@ -1,0 +1,88 @@
+version: '3.8'
+
+services:
+  baseball-analytics:
+    build:
+      context: ../..
+      dockerfile: deployment/docker/Dockerfile
+    container_name: baseball-analytics-app
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    environment:
+      - FLASK_ENV=production
+      - DATABASE_URL=sqlite:///data/baseball_analytics.db
+      - SECRET_KEY=${SECRET_KEY:-your-secret-key-here}
+      - SESSION_TIMEOUT=3600
+      - ENABLE_CRON=false
+    volumes:
+      - baseball_data:/app/data
+      - baseball_logs:/app/logs
+      - baseball_quality_logs:/app/data_quality_logs
+      - baseball_sessions:/app/flask_session
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/api/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    networks:
+      - baseball-network
+
+  # Optional: Add nginx reverse proxy
+  nginx:
+    image: nginx:alpine
+    container_name: baseball-analytics-nginx
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./ssl:/etc/nginx/ssl:ro
+    depends_on:
+      - baseball-analytics
+    networks:
+      - baseball-network
+
+  # Optional: Add database service (PostgreSQL)
+  # postgres:
+  #   image: postgres:15-alpine
+  #   container_name: baseball-analytics-db
+  #   restart: unless-stopped
+  #   environment:
+  #     POSTGRES_DB: baseball_analytics
+  #     POSTGRES_USER: ${DB_USER:-baseball_user}
+  #     POSTGRES_PASSWORD: ${DB_PASSWORD:-baseball_password}
+  #   volumes:
+  #     - postgres_data:/var/lib/postgresql/data
+  #   networks:
+  #     - baseball-network
+
+  # Optional: Add Redis for session storage
+  # redis:
+  #   image: redis:7-alpine
+  #   container_name: baseball-analytics-redis
+  #   restart: unless-stopped
+  #   volumes:
+  #     - redis_data:/data
+  #   networks:
+  #     - baseball-network
+
+volumes:
+  baseball_data:
+    driver: local
+  baseball_logs:
+    driver: local
+  baseball_quality_logs:
+    driver: local
+  baseball_sessions:
+    driver: local
+  # postgres_data:
+  #   driver: local
+  # redis_data:
+  #   driver: local
+
+networks:
+  baseball-network:
+    driver: bridge

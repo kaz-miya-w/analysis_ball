@@ -1,0 +1,46 @@
+# Production requirements for Baseball Analytics System
+# Core web framework
+Flask==3.0.0
+Flask-Session==0.8.0
+
+# Database
+SQLAlchemy==2.0.23
+sqlite3
+
+# Data processing
+pandas==2.1.4
+numpy==1.26.2
+
+# Web scraping and HTTP requests
+requests==2.31.0
+beautifulsoup4==4.12.2
+lxml==4.9.4
+
+# Data visualization
+plotly==5.17.0
+
+# Testing (for production health checks)
+pytest==7.4.3
+pytest-cov==4.1.0
+
+# Production server
+gunicorn==21.2.0
+gevent==23.9.1
+
+# Monitoring and logging
+python-json-logger==2.0.7
+
+# Security
+Werkzeug==3.0.1
+
+# Email support (optional)
+secure-smtplib==0.1.1
+
+# Configuration management
+python-dotenv==1.0.0
+
+# Performance monitoring
+psutil==5.9.6
+
+# Backup utilities
+schedule==1.2.0

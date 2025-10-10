@@ -1,0 +1,823 @@
+{% extends "base.html" %}
+
+{% block title %}データ収集 - Baseball Analytics System{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <h1 class="mb-4">
+                <i class="bi bi-download"></i>
+                データ収集
+            </h1>
+        </div>
+    </div>
+
+    <!-- Collection Controls -->
+    <div class="row mb-4">
+        <div class="col-lg-6 mb-4">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="bi bi-calendar-event"></i>
+                        ドラフトデータ収集
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <form id="draft-collection-form">
+                        <div class="mb-3">
+                            <label for="draft-year" class="form-label">収集年度</label>
+                            <select class="form-select" id="draft-year" required>
+                                <option value="">年度を選択してください</option>
+                            </select>
+                            <div class="form-text">1936年から現在年度まで選択可能です</div>
+                        </div>
+                        <div class="mb-3">
+                            <label for="year-range" class="form-label">年度範囲選択</label>
+                            <div class="row">
+                                <div class="col-6">
+                                    <select class="form-select" id="start-year">
+                                        <option value="">開始年度</option>
+                                    </select>
+                                </div>
+                                <div class="col-6">
+                                    <select class="form-select" id="end-year">
+                                        <option value="">終了年度</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="form-text">複数年度を一括収集する場合に使用</div>
+                        </div>
+                        <div class="mb-3">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="overwrite-data">
+                                <label class="form-check-label" for="overwrite-data">
+                                    既存データを上書きする
+                                </label>
+                            </div>
+                        </div>
+                        <button type="submit" class="btn btn-primary" id="start-draft-collection">
+                            <i class="bi bi-play-fill"></i>
+                            収集開始
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-lg-6 mb-4">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="bi bi-person-badge"></i>
+                        選手成績データ収集
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <form id="stats-collection-form">
+                        <div class="mb-3">
+                            <label for="player-search" class="form-label">選手検索</label>
+                            <input type="text" class="form-control" id="player-search" 
+                                   placeholder="選手名を入力してください">
+                        </div>
+                        <div class="mb-3">
+                            <label for="collection-type" class="form-label">収集タイプ</label>
+                            <select class="form-select" id="collection-type">
+                                <option value="all">全成績</option>
+                                <option value="pitcher">投手成績のみ</option>
+                                <option value="batter">打者成績のみ</option>
+                            </select>
+                        </div>
+                        <button type="submit" class="btn btn-success" id="start-stats-collection">
+                            <i class="bi bi-play-fill"></i>
+                            収集開始
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Progress Section -->
+    <div class="row mb-4" id="progress-section" style="display: none;">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">
+                        <i class="bi bi-hourglass-split"></i>
+                        収集進捗
+                    </h5>
+                    <div>
+                        <span id="task-id" class="badge bg-secondary small"></span>
+                        <span id="elapsed-time" class="badge bg-info small ms-1">00:00</span>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between mb-1">
+                            <span id="progress-label">準備中...</span>
+                            <span id="progress-percentage">0%</span>
+                        </div>
+                        <div class="progress mb-2" style="height: 20px;">
+                            <div class="progress-bar progress-bar-striped progress-bar-animated" 
+                                 role="progressbar" style="width: 0%" 
+                                 aria-valuenow="0" aria-valuemin="0" aria-valuemax="100">
+                                <span class="progress-text"></span>
+                            </div>
+                        </div>
+                        <div class="row text-center">
+                            <div class="col-3">
+                                <small class="text-muted">処理済み</small>
+                                <div id="processed-count" class="fw-bold">0</div>
+                            </div>
+                            <div class="col-3">
+                                <small class="text-muted">総件数</small>
+                                <div id="total-count" class="fw-bold">-</div>
+                            </div>
+                            <div class="col-3">
+                                <small class="text-muted">成功</small>
+                                <div id="success-count" class="fw-bold text-success">0</div>
+                            </div>
+                            <div class="col-3">
+                                <small class="text-muted">エラー</small>
+                                <div id="error-count" class="fw-bold text-danger">0</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div id="progress-details" class="small">
+                        <div class="mb-2">
+                            <strong>現在の処理:</strong>
+                            <span id="current-step">待機中...</span>
+                        </div>
+                        <div class="progress-log" style="max-height: 150px; overflow-y: auto; background-color: #f8f9fa; padding: 0.5rem; border-radius: 0.25rem;">
+                            <div id="progress-log-content">
+                                <!-- Progress log entries will be inserted here -->
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mt-3 d-flex justify-content-between">
+                        <div>
+                            <button class="btn btn-outline-danger" id="cancel-collection" disabled>
+                                <i class="bi bi-stop-fill"></i>
+                                収集停止
+                            </button>
+                            <button class="btn btn-outline-secondary ms-2" id="retry-collection" style="display: none;">
+                                <i class="bi bi-arrow-clockwise"></i>
+                                再実行
+                            </button>
+                        </div>
+                        <div>
+                            <button class="btn btn-outline-primary" id="view-details" disabled>
+                                <i class="bi bi-eye"></i>
+                                詳細表示
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Error Display Section -->
+    <div class="row mb-4" id="error-section" style="display: none;">
+        <div class="col-12">
+            <div class="card border-danger">
+                <div class="card-header bg-danger text-white">
+                    <h5 class="mb-0">
+                        <i class="bi bi-exclamation-triangle"></i>
+                        エラー詳細
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div id="error-message" class="alert alert-danger">
+                        <!-- Error message will be inserted here -->
+                    </div>
+                    <div id="error-details" class="small text-muted">
+                        <!-- Error details will be inserted here -->
+                    </div>
+                    <div class="mt-3">
+                        <button class="btn btn-danger" id="retry-after-error">
+                            <i class="bi bi-arrow-clockwise"></i>
+                            再実行
+                        </button>
+                        <button class="btn btn-outline-secondary ms-2" id="dismiss-error">
+                            <i class="bi bi-x"></i>
+                            閉じる
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Collection History -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="bi bi-clock-history"></i>
+                        収集履歴
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>日時</th>
+                                    <th>タイプ</th>
+                                    <th>対象</th>
+                                    <th>ステータス</th>
+                                    <th>収集件数</th>
+                                    <th>所要時間</th>
+                                    <th>操作</th>
+                                </tr>
+                            </thead>
+                            <tbody id="collection-history">
+                                <tr>
+                                    <td colspan="7" class="text-center text-muted">
+                                        収集履歴がありません
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Global variables for data collection
+let currentTaskId = null;
+let progressInterval = null;
+let startTime = null;
+let lastRetryParams = null;
+
+document.addEventListener('DOMContentLoaded', function() {
+    initializeYearSelectors();
+    loadCollectionHistory();
+    setupEventListeners();
+    checkActiveCollections();
+});
+
+function initializeYearSelectors() {
+    const currentYear = new Date().getFullYear();
+    const startYear = 1936;
+    
+    // Populate year selectors
+    const yearSelectors = ['draft-year', 'start-year', 'end-year'];
+    yearSelectors.forEach(selectorId => {
+        const selector = document.getElementById(selectorId);
+        for (let year = currentYear; year >= startYear; year--) {
+            const option = document.createElement('option');
+            option.value = year;
+            option.textContent = `${year}年`;
+            selector.appendChild(option);
+        }
+    });
+}
+
+function setupEventListeners() {
+    document.getElementById('draft-collection-form').addEventListener('submit', handleDraftCollection);
+    document.getElementById('stats-collection-form').addEventListener('submit', handleStatsCollection);
+    document.getElementById('cancel-collection').addEventListener('click', cancelCollection);
+    document.getElementById('retry-collection').addEventListener('click', retryCollection);
+    document.getElementById('retry-after-error').addEventListener('click', retryAfterError);
+    document.getElementById('dismiss-error').addEventListener('click', dismissError);
+    document.getElementById('view-details').addEventListener('click', viewProgressDetails);
+    
+    // Year range validation
+    document.getElementById('start-year').addEventListener('change', validateYearRange);
+    document.getElementById('end-year').addEventListener('change', validateYearRange);
+}
+
+function validateYearRange() {
+    const startYear = parseInt(document.getElementById('start-year').value);
+    const endYear = parseInt(document.getElementById('end-year').value);
+    
+    if (startYear && endYear && startYear > endYear) {
+        window.baseballAnalytics.showNotification('開始年度は終了年度より前に設定してください', 'warning');
+        document.getElementById('end-year').value = '';
+    }
+}
+
+async function handleDraftCollection(event) {
+    event.preventDefault();
+    
+    const singleYear = document.getElementById('draft-year').value;
+    const startYear = document.getElementById('start-year').value;
+    const endYear = document.getElementById('end-year').value;
+    const overwrite = document.getElementById('overwrite-data').checked;
+    
+    // Validate input
+    if (!singleYear && (!startYear || !endYear)) {
+        window.baseballAnalytics.showNotification('年度または年度範囲を選択してください', 'warning');
+        return;
+    }
+    
+    if (singleYear && (startYear || endYear)) {
+        window.baseballAnalytics.showNotification('単一年度と年度範囲の両方は選択できません', 'warning');
+        return;
+    }
+    
+    try {
+        let params;
+        let description;
+        
+        if (singleYear) {
+            params = { year: parseInt(singleYear), overwrite };
+            description = `${singleYear}年度のドラフトデータを収集中...`;
+            lastRetryParams = { type: 'draft-single', params };
+        } else {
+            params = { 
+                start_year: parseInt(startYear), 
+                end_year: parseInt(endYear), 
+                overwrite 
+            };
+            description = `${startYear}年〜${endYear}年のドラフトデータを収集中...`;
+            lastRetryParams = { type: 'draft-range', params };
+        }
+        
+        showProgress('ドラフトデータ収集', description);
+        
+        // Call API endpoint
+        const endpoint = singleYear ? 
+            `/api/data/collect/draft/${singleYear}` : 
+            '/api/data/collect/draft/range';
+            
+        const response = await window.baseballAnalytics.fetchData(endpoint, {
+            method: 'POST',
+            body: JSON.stringify(params)
+        });
+        
+        if (response.status === 'started') {
+            currentTaskId = response.task_id;
+            document.getElementById('task-id').textContent = currentTaskId;
+            startProgressTracking();
+        } else {
+            throw new Error(response.message || 'Collection failed to start');
+        }
+        
+    } catch (error) {
+        console.error('Draft collection failed:', error);
+        showError('ドラフトデータ収集の開始に失敗しました', error.message);
+        hideProgress();
+    }
+}
+
+async function handleStatsCollection(event) {
+    event.preventDefault();
+    
+    const playerName = document.getElementById('player-search').value.trim();
+    const collectionType = document.getElementById('collection-type').value;
+    
+    if (!playerName) {
+        window.baseballAnalytics.showNotification('選手名を入力してください', 'warning');
+        return;
+    }
+    
+    try {
+        const params = { 
+            player_name: playerName, 
+            stats_type: collectionType 
+        };
+        
+        lastRetryParams = { type: 'stats', params };
+        
+        showProgress('選手成績データ収集', `${playerName}の成績データを収集中...`);
+        
+        const response = await window.baseballAnalytics.fetchData('/api/data/collect/stats', {
+            method: 'POST',
+            body: JSON.stringify(params)
+        });
+        
+        if (response.status === 'started') {
+            currentTaskId = response.task_id;
+            document.getElementById('task-id').textContent = currentTaskId;
+            startProgressTracking();
+        } else {
+            throw new Error(response.message || 'Collection failed to start');
+        }
+        
+    } catch (error) {
+        console.error('Stats collection failed:', error);
+        showError('選手成績データ収集の開始に失敗しました', error.message);
+        hideProgress();
+    }
+}
+
+function showProgress(title, description) {
+    document.getElementById('progress-section').style.display = 'block';
+    document.getElementById('error-section').style.display = 'none';
+    document.getElementById('progress-label').textContent = title;
+    document.getElementById('current-step').textContent = description;
+    
+    // Reset progress display
+    updateProgressDisplay(0, 'データ収集を開始しています...', {
+        processed: 0,
+        total: '-',
+        success: 0,
+        error: 0
+    });
+    
+    // Clear progress log
+    document.getElementById('progress-log-content').innerHTML = '';
+    
+    // Update button states
+    document.getElementById('cancel-collection').disabled = false;
+    document.getElementById('retry-collection').style.display = 'none';
+    document.getElementById('view-details').disabled = false;
+    
+    // Disable form buttons
+    document.getElementById('start-draft-collection').disabled = true;
+    document.getElementById('start-stats-collection').disabled = true;
+    
+    // Start timer
+    startTime = Date.now();
+    updateElapsedTime();
+}
+
+function hideProgress() {
+    document.getElementById('progress-section').style.display = 'none';
+    document.getElementById('cancel-collection').disabled = true;
+    
+    // Re-enable form buttons
+    document.getElementById('start-draft-collection').disabled = false;
+    document.getElementById('start-stats-collection').disabled = false;
+    
+    // Clear intervals
+    if (progressInterval) {
+        clearInterval(progressInterval);
+        progressInterval = null;
+    }
+    
+    currentTaskId = null;
+    startTime = null;
+}
+
+function showError(title, details) {
+    document.getElementById('error-section').style.display = 'block';
+    document.getElementById('error-message').innerHTML = `<strong>${title}</strong>`;
+    document.getElementById('error-details').textContent = details;
+    
+    // Show retry button in progress section
+    document.getElementById('retry-collection').style.display = 'inline-block';
+}
+
+function dismissError() {
+    document.getElementById('error-section').style.display = 'none';
+}
+
+function startProgressTracking() {
+    if (progressInterval) {
+        clearInterval(progressInterval);
+    }
+    
+    progressInterval = setInterval(async () => {
+        if (!currentTaskId) return;
+        
+        try {
+            const progress = await window.baseballAnalytics.fetchData(`/api/data/progress/${currentTaskId}`);
+            
+            updateProgressDisplay(
+                progress.percentage || 0,
+                progress.current_step || 'Processing...',
+                {
+                    processed: progress.processed_count || 0,
+                    total: progress.total_count || '-',
+                    success: progress.success_count || 0,
+                    error: progress.error_count || 0
+                }
+            );
+            
+            // Add to progress log
+            if (progress.message && progress.message !== document.getElementById('current-step').textContent) {
+                addProgressLogEntry(progress.message, progress.timestamp);
+            }
+            
+            // Check if completed or failed
+            if (progress.status === 'completed') {
+                handleCollectionComplete(progress);
+            } else if (progress.status === 'failed') {
+                handleCollectionError(progress);
+            }
+            
+        } catch (error) {
+            console.error('Progress tracking failed:', error);
+            // Continue tracking unless it's a critical error
+        }
+        
+        updateElapsedTime();
+    }, 1000);
+}
+
+function updateProgressDisplay(percentage, message, counts) {
+    const progressBar = document.querySelector('.progress-bar');
+    const progressPercentage = document.getElementById('progress-percentage');
+    const currentStep = document.getElementById('current-step');
+    
+    progressBar.style.width = `${percentage}%`;
+    progressBar.setAttribute('aria-valuenow', percentage);
+    progressPercentage.textContent = `${Math.round(percentage)}%`;
+    currentStep.textContent = message;
+    
+    // Update counts
+    document.getElementById('processed-count').textContent = counts.processed;
+    document.getElementById('total-count').textContent = counts.total;
+    document.getElementById('success-count').textContent = counts.success;
+    document.getElementById('error-count').textContent = counts.error;
+    
+    // Update progress bar text
+    const progressText = progressBar.querySelector('.progress-text');
+    if (progressText) {
+        progressText.textContent = `${Math.round(percentage)}%`;
+    }
+}
+
+function addProgressLogEntry(message, timestamp) {
+    const logContent = document.getElementById('progress-log-content');
+    const time = timestamp ? new Date(timestamp).toLocaleTimeString('ja-JP') : new Date().toLocaleTimeString('ja-JP');
+    
+    const entry = document.createElement('div');
+    entry.className = 'progress-log-entry small mb-1';
+    entry.innerHTML = `<span class="text-muted">[${time}]</span> ${message}`;
+    
+    logContent.appendChild(entry);
+    logContent.scrollTop = logContent.scrollHeight;
+}
+
+function updateElapsedTime() {
+    if (!startTime) return;
+    
+    const elapsed = Math.floor((Date.now() - startTime) / 1000);
+    const minutes = Math.floor(elapsed / 60);
+    const seconds = elapsed % 60;
+    
+    document.getElementById('elapsed-time').textContent = 
+        `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+}
+
+function handleCollectionComplete(progress) {
+    clearInterval(progressInterval);
+    progressInterval = null;
+    
+    updateProgressDisplay(100, '収集完了', {
+        processed: progress.processed_count || 0,
+        total: progress.total_count || progress.processed_count || 0,
+        success: progress.success_count || progress.processed_count || 0,
+        error: progress.error_count || 0
+    });
+    
+    addProgressLogEntry('データ収集が正常に完了しました', progress.timestamp);
+    
+    window.baseballAnalytics.showNotification(
+        `データ収集が完了しました (${progress.success_count || 0}件成功)`, 
+        'success'
+    );
+    
+    // Update button states
+    document.getElementById('cancel-collection').disabled = true;
+    document.getElementById('retry-collection').style.display = 'none';
+    
+    // Re-enable form buttons after delay
+    setTimeout(() => {
+        hideProgress();
+        loadCollectionHistory();
+    }, 3000);
+}
+
+function handleCollectionError(progress) {
+    clearInterval(progressInterval);
+    progressInterval = null;
+    
+    const errorMessage = progress.error_message || 'データ収集中にエラーが発生しました';
+    
+    addProgressLogEntry(`エラー: ${errorMessage}`, progress.timestamp);
+    showError('データ収集エラー', errorMessage);
+    
+    window.baseballAnalytics.showNotification('データ収集でエラーが発生しました', 'error');
+    
+    // Update button states
+    document.getElementById('cancel-collection').disabled = true;
+    document.getElementById('retry-collection').style.display = 'inline-block';
+}
+
+async function cancelCollection() {
+    if (!currentTaskId) return;
+    
+    try {
+        await window.baseballAnalytics.fetchData(`/api/data/progress/${currentTaskId}/cancel`, {
+            method: 'POST'
+        });
+        
+        addProgressLogEntry('ユーザーによりキャンセルされました');
+        window.baseballAnalytics.showNotification('収集処理をキャンセルしました', 'info');
+        
+        hideProgress();
+        
+    } catch (error) {
+        console.error('Cancel failed:', error);
+        window.baseballAnalytics.showNotification('キャンセル処理に失敗しました', 'error');
+    }
+}
+
+async function retryCollection() {
+    if (!lastRetryParams) return;
+    
+    hideProgress();
+    document.getElementById('error-section').style.display = 'none';
+    
+    // Retry based on last parameters
+    if (lastRetryParams.type === 'draft-single' || lastRetryParams.type === 'draft-range') {
+        // Simulate form submission for draft collection
+        const event = { preventDefault: () => {} };
+        await handleDraftCollection(event);
+    } else if (lastRetryParams.type === 'stats') {
+        // Simulate form submission for stats collection
+        const event = { preventDefault: () => {} };
+        await handleStatsCollection(event);
+    }
+}
+
+async function retryAfterError() {
+    await retryCollection();
+}
+
+function viewProgressDetails() {
+    if (!currentTaskId) return;
+    
+    // Create modal or detailed view
+    const modal = new bootstrap.Modal(document.getElementById('progress-details-modal') || createProgressDetailsModal());
+    modal.show();
+}
+
+function createProgressDetailsModal() {
+    const modalHtml = `
+        <div class="modal fade" id="progress-details-modal" tabindex="-1">
+            <div class="modal-dialog modal-lg">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title">収集進捗詳細</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div id="modal-progress-details">
+                            <!-- Detailed progress information -->
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">閉じる</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    `;
+    
+    document.body.insertAdjacentHTML('beforeend', modalHtml);
+    return document.getElementById('progress-details-modal');
+}
+
+async function checkActiveCollections() {
+    try {
+        const response = await window.baseballAnalytics.fetchData('/api/data/progress');
+        
+        // Check if there are any active collections
+        for (const [taskId, progress] of Object.entries(response.tasks || {})) {
+            if (progress.status === 'running') {
+                currentTaskId = taskId;
+                showProgress('データ収集継続中', progress.current_step || 'Processing...');
+                document.getElementById('task-id').textContent = taskId;
+                startProgressTracking();
+                break;
+            }
+        }
+    } catch (error) {
+        console.warn('Failed to check active collections:', error);
+    }
+}
+
+async function loadCollectionHistory() {
+    try {
+        const response = await window.baseballAnalytics.fetchData('/api/data/collection-history');
+        const history = response.history || [];
+        
+        const tbody = document.getElementById('collection-history');
+        
+        if (history.length === 0) {
+            tbody.innerHTML = `
+                <tr>
+                    <td colspan="7" class="text-center text-muted">
+                        収集履歴がありません
+                    </td>
+                </tr>
+            `;
+            return;
+        }
+        
+        tbody.innerHTML = history.map(item => `
+            <tr>
+                <td>${new Date(item.datetime).toLocaleString('ja-JP')}</td>
+                <td>${item.type}</td>
+                <td>${item.target}</td>
+                <td>
+                    <span class="badge ${getStatusBadgeClass(item.status)}">
+                        ${item.status}
+                    </span>
+                </td>
+                <td>${item.count}</td>
+                <td>${item.duration}</td>
+                <td>
+                    <button class="btn btn-sm btn-outline-primary" onclick="viewHistoryDetails('${item.id}')">
+                        <i class="bi bi-eye"></i>
+                    </button>
+                </td>
+            </tr>
+        `).join('');
+        
+    } catch (error) {
+        console.error('Failed to load collection history:', error);
+        // Use fallback sample data
+        loadSampleCollectionHistory();
+    }
+}
+
+function loadSampleCollectionHistory() {
+    const history = [
+        {
+            datetime: '2024-01-15T14:30:00',
+            type: 'ドラフト',
+            target: '2023年度',
+            status: '完了',
+            count: 123,
+            duration: '2分30秒',
+            id: 'sample1'
+        },
+        {
+            datetime: '2024-01-15T10:15:00',
+            type: '選手成績',
+            target: '田中将大',
+            status: '完了',
+            count: 15,
+            duration: '45秒',
+            id: 'sample2'
+        },
+        {
+            datetime: '2024-01-14T16:45:00',
+            type: 'ドラフト',
+            target: '2022年度',
+            status: 'エラー',
+            count: 0,
+            duration: '1分15秒',
+            id: 'sample3'
+        }
+    ];
+    
+    const tbody = document.getElementById('collection-history');
+    tbody.innerHTML = history.map(item => `
+        <tr>
+            <td>${new Date(item.datetime).toLocaleString('ja-JP')}</td>
+            <td>${item.type}</td>
+            <td>${item.target}</td>
+            <td>
+                <span class="badge ${getStatusBadgeClass(item.status)}">
+                    ${item.status}
+                </span>
+            </td>
+            <td>${item.count}</td>
+            <td>${item.duration}</td>
+            <td>
+                <button class="btn btn-sm btn-outline-primary" onclick="viewHistoryDetails('${item.id}')">
+                    <i class="bi bi-eye"></i>
+                </button>
+            </td>
+        </tr>
+    `).join('');
+}
+
+function getStatusBadgeClass(status) {
+    switch (status) {
+        case '完了': return 'bg-success';
+        case 'エラー': return 'bg-danger';
+        case '実行中': return 'bg-primary';
+        case 'キャンセル': return 'bg-warning';
+        default: return 'bg-secondary';
+    }
+}
+
+async function viewHistoryDetails(historyId) {
+    try {
+        const response = await window.baseballAnalytics.fetchData(`/api/data/collection-history/${historyId}`);
+        // Display detailed history information
+        window.baseballAnalytics.showNotification('履歴詳細表示機能は実装中です', 'info');
+    } catch (error) {
+        console.error('Failed to load history details:', error);
+        window.baseballAnalytics.showNotification('履歴詳細の取得に失敗しました', 'error');
+    }
+}
+</script>
+{% endblock %}

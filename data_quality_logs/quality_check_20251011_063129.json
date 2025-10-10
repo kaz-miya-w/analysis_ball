@@ -1,0 +1,191 @@
+{
+  "timestamp": "2025-10-11T06:31:29.629779",
+  "overall_status": "FAIL",
+  "tables_checked": [
+    "sqlite_sequence",
+    "data_cleaning_log",
+    "draft_picks",
+    "pitcher_stats"
+  ],
+  "issues_found": [
+    "Table sqlite_sequence is empty",
+    "Table data_cleaning_log is empty",
+    "Found 1 records with invalid years",
+    "Found 1 records with invalid rounds",
+    "Found 2 years with unusually low pick counts",
+    "Found 1 records with inconsistent ERA calculations"
+  ],
+  "recommendations": [
+    "Review and correct year values",
+    "Review and correct round values",
+    "Verify data completeness for years with low pick counts",
+    "Review ERA calculations and source data"
+  ],
+  "metrics": {
+    "sqlite_sequence": {
+      "table_name": "sqlite_sequence",
+      "status": "WARNING",
+      "issues": [
+        "Table sqlite_sequence is empty"
+      ],
+      "recommendations": [],
+      "metrics": {}
+    },
+    "data_cleaning_log": {
+      "table_name": "data_cleaning_log",
+      "status": "WARNING",
+      "issues": [
+        "Table data_cleaning_log is empty"
+      ],
+      "recommendations": [],
+      "metrics": {}
+    },
+    "draft_picks": {
+      "table_name": "draft_picks",
+      "status": "FAIL",
+      "issues": [
+        "Found 1 records with invalid years",
+        "Found 1 records with invalid rounds",
+        "Found 2 years with unusually low pick counts"
+      ],
+      "recommendations": [
+        "Review and correct year values",
+        "Review and correct round values",
+        "Verify data completeness for years with low pick counts"
+      ],
+      "metrics": {
+        "completeness": {
+          "status": "PASS",
+          "issues": [],
+          "recommendations": [],
+          "missing_rates": {
+            "id": 0.0,
+            "year": 0.0,
+            "round": 0.0,
+            "pick_number": 0.0,
+            "player_name": 0.0,
+            "team": 0.0,
+            "position": 0.0
+          },
+          "overall_completeness": 1.0
+        },
+        "duplicates": {
+          "status": "PASS",
+          "issues": [
+            "Found 1 potential duplicates based on key fields: ['year', 'round', 'player_name']"
+          ],
+          "recommendations": [
+            "Review records with duplicate ['year', 'round', 'player_name']"
+          ],
+          "duplicate_count": 0,
+          "duplicate_rate": 0.0
+        },
+        "outliers": {
+          "status": "PASS",
+          "issues": [],
+          "recommendations": [],
+          "outlier_columns": {
+            "year": {
+              "count": 1,
+              "rate": 0.1,
+              "bounds": {
+                "lower": 2020.0,
+                "upper": 2020.0
+              }
+            },
+            "round": {
+              "count": 0,
+              "rate": 0.0,
+              "bounds": {
+                "lower": -2.0,
+                "upper": 6.0
+              }
+            },
+            "pick_number": {
+              "count": 0,
+              "rate": 0.0,
+              "bounds": {
+                "lower": -34.375,
+                "upper": 60.625
+              }
+            }
+          },
+          "overall_outlier_rate": 0.03333333333333333
+        },
+        "consistency": {
+          "status": "FAIL",
+          "issues": [
+            "Found 1 records with invalid years",
+            "Found 1 records with invalid rounds",
+            "Found 2 years with unusually low pick counts"
+          ],
+          "recommendations": [
+            "Review and correct year values",
+            "Review and correct round values",
+            "Verify data completeness for years with low pick counts"
+          ],
+          "consistency_checks": {
+            "invalid_years": 1,
+            "invalid_rounds": 1,
+            "years_with_low_picks": 2
+          }
+        }
+      }
+    },
+    "pitcher_stats": {
+      "table_name": "pitcher_stats",
+      "status": "FAIL",
+      "issues": [
+        "Found 1 records with inconsistent ERA calculations"
+      ],
+      "recommendations": [
+        "Review ERA calculations and source data"
+      ],
+      "metrics": {
+        "completeness": {
+          "status": "PASS",
+          "issues": [],
+          "recommendations": [],
+          "missing_rates": {
+            "id": 0.0,
+            "player_id": 0.0,
+            "year": 0.0,
+            "games": 0.0,
+            "wins": 0.0,
+            "losses": 0.0,
+            "innings_pitched": 0.0,
+            "earned_runs": 0.0,
+            "era": 0.0
+          },
+          "overall_completeness": 1.0
+        },
+        "duplicates": {
+          "status": "PASS",
+          "issues": [],
+          "recommendations": [],
+          "duplicate_count": 0,
+          "duplicate_rate": 0.0
+        },
+        "outliers": {
+          "status": "PASS",
+          "issues": [],
+          "recommendations": [],
+          "outlier_columns": {},
+          "overall_outlier_rate": 0.0
+        },
+        "consistency": {
+          "status": "FAIL",
+          "issues": [
+            "Found 1 records with inconsistent ERA calculations"
+          ],
+          "recommendations": [
+            "Review ERA calculations and source data"
+          ],
+          "consistency_checks": {
+            "inconsistent_era": 1
+          }
+        }
+      }
+    }
+  }
+}

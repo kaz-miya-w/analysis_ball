@@ -1,0 +1,215 @@
+{% extends "base.html" %}
+
+{% block title %}ホーム - Baseball Analytics System{% endblock %}
+
+{% block content %}
+<div class="container">
+    <!-- Hero Section -->
+    <div class="row mb-5">
+        <div class="col-12">
+            <div class="card bg-primary text-white">
+                <div class="card-body text-center py-5">
+                    <h1 class="display-4 mb-3">
+                        <i class="bi bi-bar-chart-line"></i>
+                        Baseball Analytics System
+                    </h1>
+                    <p class="lead">プロ野球ドラフト成功率分析システム</p>
+                    <p class="mb-4">ドラフト指名データと選手の現役成績データを収集・分析し、ドラフトの成功率を様々な観点から可視化します</p>
+                    <a href="{{ url_for('main.dashboard') }}" class="btn btn-light btn-lg">
+                        <i class="bi bi-speedometer2"></i> ダッシュボードを見る
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Features Section -->
+    <div class="row mb-5">
+        <div class="col-12">
+            <h2 class="text-center mb-4">主な機能</h2>
+        </div>
+        <div class="col-md-3 col-sm-6 mb-4">
+            <div class="card feature-card h-100">
+                <div class="card-body">
+                    <div class="feature-icon">
+                        <i class="bi bi-download"></i>
+                    </div>
+                    <h5 class="card-title">データ収集</h5>
+                    <p class="card-text">ドラフト指名データと選手成績の自動収集</p>
+                    <a href="{{ url_for('main.data_collection') }}" class="btn btn-outline-primary">
+                        詳細を見る
+                    </a>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 col-sm-6 mb-4">
+            <div class="card feature-card h-100">
+                <div class="card-body">
+                    <div class="feature-icon">
+                        <i class="bi bi-graph-up"></i>
+                    </div>
+                    <h5 class="card-title">成功率分析</h5>
+                    <p class="card-text">多角的な視点からのドラフト成功率分析</p>
+                    <a href="{{ url_for('main.analytics') }}" class="btn btn-outline-primary">
+                        詳細を見る
+                    </a>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 col-sm-6 mb-4">
+            <div class="card feature-card h-100">
+                <div class="card-body">
+                    <div class="feature-icon">
+                        <i class="bi bi-bar-chart"></i>
+                    </div>
+                    <h5 class="card-title">可視化</h5>
+                    <p class="card-text">インタラクティブなグラフとチャート</p>
+                    <a href="{{ url_for('main.visualization') }}" class="btn btn-outline-primary">
+                        詳細を見る
+                    </a>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 col-sm-6 mb-4">
+            <div class="card feature-card h-100">
+                <div class="card-body">
+                    <div class="feature-icon">
+                        <i class="bi bi-search"></i>
+                    </div>
+                    <h5 class="card-title">詳細検索</h5>
+                    <p class="card-text">条件を指定した詳細なデータ検索</p>
+                    <a href="#" class="btn btn-outline-primary">
+                        詳細を見る
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- API Endpoints Section -->
+    <div class="row mb-5">
+        <div class="col-12">
+            <h2 class="mb-4">API エンドポイント</h2>
+        </div>
+        <div class="col-md-6 mb-3">
+            <div class="card endpoint-card">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-start mb-2">
+                        <h6 class="card-title mb-0">ヘルスチェック</h6>
+                        <span class="badge bg-success">稼働中</span>
+                    </div>
+                    <p class="mb-2">
+                        <span class="endpoint-method method-get">GET</span>
+                        <code>/api/health</code>
+                    </p>
+                    <p class="card-text small text-muted">システムの稼働状況を確認</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6 mb-3">
+            <div class="card endpoint-card">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-start mb-2">
+                        <h6 class="card-title mb-0">ドラフト指名データ</h6>
+                        <span class="badge bg-warning">実装予定</span>
+                    </div>
+                    <p class="mb-2">
+                        <span class="endpoint-method method-get">GET</span>
+                        <code>/api/data/draft-picks</code>
+                    </p>
+                    <p class="card-text small text-muted">ドラフト指名データの取得</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6 mb-3">
+            <div class="card endpoint-card">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-start mb-2">
+                        <h6 class="card-title mb-0">選手データ</h6>
+                        <span class="badge bg-warning">実装予定</span>
+                    </div>
+                    <p class="mb-2">
+                        <span class="endpoint-method method-get">GET</span>
+                        <code>/api/data/players</code>
+                    </p>
+                    <p class="card-text small text-muted">選手基本情報の取得</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6 mb-3">
+            <div class="card endpoint-card">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-start mb-2">
+                        <h6 class="card-title mb-0">分析結果</h6>
+                        <span class="badge bg-warning">実装予定</span>
+                    </div>
+                    <p class="mb-2">
+                        <span class="endpoint-method method-get">GET</span>
+                        <code>/api/analytics/draft-success</code>
+                    </p>
+                    <p class="card-text small text-muted">ドラフト成功率分析結果の取得</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Development Status Section -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="bi bi-gear"></i>
+                        開発状況
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <p><strong>現在の実装状況:</strong></p>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <ul class="list-unstyled">
+                                <li class="mb-2">
+                                    <i class="bi bi-check-circle-fill text-success"></i>
+                                    プロジェクト基盤とデータベース設定
+                                </li>
+                                <li class="mb-2">
+                                    <i class="bi bi-check-circle-fill text-success"></i>
+                                    データモデルとデータベース接続
+                                </li>
+                                <li class="mb-2">
+                                    <i class="bi bi-check-circle-fill text-success"></i>
+                                    ドラフトデータ収集機能
+                                </li>
+                                <li class="mb-2">
+                                    <i class="bi bi-check-circle-fill text-success"></i>
+                                    選手成績データ収集機能
+                                </li>
+                            </ul>
+                        </div>
+                        <div class="col-md-6">
+                            <ul class="list-unstyled">
+                                <li class="mb-2">
+                                    <i class="bi bi-check-circle-fill text-success"></i>
+                                    ドラフト成功率分析エンジン
+                                </li>
+                                <li class="mb-2">
+                                    <i class="bi bi-check-circle-fill text-success"></i>
+                                    データ可視化機能
+                                </li>
+                                <li class="mb-2">
+                                    <i class="bi bi-arrow-right-circle-fill text-primary"></i>
+                                    Webアプリケーション基盤（実装中）
+                                </li>
+                                <li class="mb-2">
+                                    <i class="bi bi-clock-fill text-warning"></i>
+                                    APIエンドポイント（実装予定）
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
