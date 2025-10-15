@@ -1,0 +1,213 @@
+# Baseball Analytics - Analytics Configuration
+# Settings for analysis algorithms and thresholds
+
+# Success criteria thresholds
+success_thresholds:
+  # Draft success evaluation criteria
+  draft_success:
+    # Minimum games played to be considered "successful"
+    min_games_played: 50
+    
+    # Performance thresholds for different positions
+    pitcher_thresholds:
+      min_era: 6.00          # Maximum ERA to be considered successful
+      min_innings: 30.0      # Minimum innings pitched
+      min_games: 10          # Minimum games appeared
+      
+    batter_thresholds:
+      min_batting_avg: 0.200  # Minimum batting average
+      min_at_bats: 100       # Minimum at-bats
+      min_games: 30          # Minimum games played
+      
+    # Career longevity thresholds
+    career_thresholds:
+      min_seasons: 3         # Minimum seasons to be considered successful
+      min_total_games: 100   # Minimum total career games
+      
+  # Performance tier classifications
+  performance_tiers:
+    pitcher:
+      elite:
+        era_max: 2.50
+        war_min: 4.0
+      good:
+        era_max: 3.50
+        war_min: 2.0
+      average:
+        era_max: 4.50
+        war_min: 0.0
+      # Below average is anything worse than average thresholds
+        
+    batter:
+      elite:
+        avg_min: 0.300
+        ops_min: 0.900
+        war_min: 4.0
+      good:
+        avg_min: 0.270
+        ops_min: 0.800
+        war_min: 2.0
+      average:
+        avg_min: 0.240
+        ops_min: 0.700
+        war_min: 0.0
+
+# Analysis weights and coefficients
+analysis_weights:
+  # Draft success analysis weights
+  draft_success_weights:
+    games_played: 0.30      # Weight for games played factor
+    performance: 0.25       # Weight for performance metrics
+    longevity: 0.25         # Weight for career longevity
+    peak_performance: 0.20  # Weight for peak season performance
+    
+  # Team comparison weights
+  team_comparison_weights:
+    success_rate: 0.35      # Weight for overall success rate
+    elite_picks: 0.25       # Weight for elite player development
+    consistency: 0.20       # Weight for consistent performance
+    recent_performance: 0.20 # Weight for recent draft performance
+    
+  # Player comparison weights
+  player_comparison_weights:
+    current_performance: 0.40  # Weight for current season performance
+    career_average: 0.30       # Weight for career averages
+    peak_seasons: 0.20         # Weight for best seasons
+    consistency: 0.10          # Weight for year-to-year consistency
+
+# Analysis parameters
+analysis_parameters:
+  # Time periods for analysis
+  time_periods:
+    recent_years: 5         # Number of recent years for "recent" analysis
+    career_window: 10       # Maximum years to look back for career analysis
+    peak_window: 3          # Number of years to consider for peak performance
+    
+  # Statistical parameters
+  statistical:
+    confidence_level: 0.95  # Confidence level for statistical tests
+    min_sample_size: 30     # Minimum sample size for statistical significance
+    outlier_threshold: 2.0  # Standard deviations for outlier detection
+    
+  # Comparison parameters
+  comparison:
+    min_comparison_years: 3 # Minimum years of data for valid comparison
+    similarity_threshold: 0.8 # Threshold for player similarity matching
+    
+# Round-specific analysis settings
+round_analysis:
+  # Expected success rates by round (baseline expectations)
+  expected_success_rates:
+    1: 0.75   # First round picks expected to succeed 75% of the time
+    2: 0.60   # Second round picks expected to succeed 60% of the time
+    3: 0.45   # Third round picks expected to succeed 45% of the time
+    4: 0.35   # Fourth round picks expected to succeed 35% of the time
+    5: 0.25   # Fifth round picks expected to succeed 25% of the time
+    6: 0.20   # Sixth round and later expected to succeed 20% of the time
+    
+  # Round importance weights for overall team evaluation
+  round_weights:
+    1: 3.0    # First round picks weighted 3x
+    2: 2.0    # Second round picks weighted 2x
+    3: 1.5    # Third round picks weighted 1.5x
+    4: 1.0    # Fourth round picks weighted 1x (baseline)
+    5: 0.8    # Fifth round picks weighted 0.8x
+    6: 0.6    # Sixth round and later weighted 0.6x
+
+# Position-specific analysis settings
+position_analysis:
+  # Position scarcity factors (higher = more valuable/scarce)
+  position_scarcity:
+    投手: 1.0      # Pitchers (baseline)
+    捕手: 1.3      # Catchers (30% more valuable due to scarcity)
+    内野手: 1.1    # Infielders (10% more valuable)
+    外野手: 1.0    # Outfielders (baseline)
+    
+  # Position-specific development timelines
+  development_timelines:
+    投手:
+      rookie_adjustment: 2    # Years for rookie adjustment
+      peak_age_start: 26      # Age when peak performance typically starts
+      peak_age_end: 32        # Age when peak performance typically ends
+      
+    捕手:
+      rookie_adjustment: 3    # Catchers take longer to develop
+      peak_age_start: 27      # Later peak due to complexity of position
+      peak_age_end: 34        # Longer peak due to experience value
+      
+    内野手:
+      rookie_adjustment: 2    # Standard development time
+      peak_age_start: 25      # Earlier peak for athletic positions
+      peak_age_end: 31        # Standard peak duration
+      
+    外野手:
+      rookie_adjustment: 1    # Faster development for athletic positions
+      peak_age_start: 24      # Earliest peak
+      peak_age_end: 30        # Shorter peak due to athletic decline
+
+# Team-specific analysis settings
+team_analysis:
+  # Minimum years of data required for team analysis
+  min_analysis_years: 5
+  
+  # Team evaluation categories and weights
+  evaluation_categories:
+    draft_efficiency: 0.30    # How well they identify talent
+    player_development: 0.25  # How well they develop drafted players
+    position_balance: 0.20    # How well they balance positional needs
+    long_term_planning: 0.15  # Consistency in draft strategy
+    recent_performance: 0.10  # Recent draft success
+    
+# Reporting and visualization settings
+reporting:
+  # Default chart settings
+  charts:
+    default_years: 10       # Default number of years to show in charts
+    color_scheme: "npb"     # Color scheme for charts
+    show_confidence_intervals: true
+    
+  # Report generation settings
+  reports:
+    include_statistical_tests: true
+    include_trend_analysis: true
+    include_recommendations: true
+    max_recommendations: 5
+    
+# Advanced analysis settings
+advanced_analysis:
+  # Machine learning parameters (for future implementation)
+  ml_parameters:
+    feature_importance_threshold: 0.05
+    cross_validation_folds: 5
+    test_size_ratio: 0.2
+    
+  # Predictive modeling settings
+  prediction:
+    forecast_years: 3       # Years to forecast into future
+    uncertainty_bands: true # Show prediction uncertainty
+    
+# Data quality requirements for analysis
+data_quality:
+  # Minimum data completeness required for analysis
+  min_completeness:
+    draft_data: 0.90        # 90% completeness required for draft analysis
+    stats_data: 0.85        # 85% completeness required for stats analysis
+    
+  # Maximum age of data for analysis (in days)
+  max_data_age:
+    current_season: 7       # Current season data should be within 7 days
+    historical_data: 365    # Historical data should be within 1 year
+    
+# Caching and performance settings
+performance:
+  # Analysis result caching
+  cache_analysis_results: true
+  cache_duration_hours: 24
+  
+  # Performance optimization
+  parallel_processing: true
+  max_concurrent_analyses: 4
+  
+  # Memory management
+  max_memory_usage_mb: 1024
+  cleanup_intermediate_results: true

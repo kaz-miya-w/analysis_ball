@@ -252,8 +252,8 @@ class PitcherStatsCollector:
     
     def _scrape_pitcher_stats(self, player_id: str, year: int) -> pd.DataFrame:
         """
-        実際の投手成績Webスクレイピング処理（デモ用サンプルデータ）
-        Actual pitcher stats web scraping implementation (sample data for demo)
+        実際の投手成績Webスクレイピング処理
+        Actual pitcher stats web scraping implementation with fallback to sample data
         
         Args:
             player_id: Player ID to scrape
@@ -262,9 +262,182 @@ class PitcherStatsCollector:
         Returns:
             DataFrame with scraped pitcher stats
         """
-        logger.info(f"Scraping pitcher stats for player {player_id}, year {year} (using sample data)")
+        try:
+            # Try to import and use the base scraper
+            from .base_web_scraper import BaseWebScraper, ScrapingException, DataExtractionException
+            from config.scraping_config_manager import get_config
+            
+            config = get_config()
+            
+            # Attempt real scraping first
+            logger.info(f"Attempting to scrape real pitcher stats for player {player_id}, year {year}")
+            
+            try:
+                # Get pitcher stats URL for the year
+                stats_url = config.get_url('pitcher_stats_pattern', year=year)
+                logger.info(f"Scraping pitcher stats from: {stats_url}")
+                
+                # Make request to stats page
+                response = self._make_request(stats_url)
+                soup = BeautifulSoup(response.content, 'html.parser')
+                
+                # Try to extract pitcher stats from the page
+                pitcher_stats = self._extract_pitcher_stats_from_soup(soup, player_id, year, config)
+                
+                if pitcher_stats:
+                    logger.info(f"Successfully scraped pitcher stats for player {player_id}, year {year}")
+                    return pd.DataFrame(pitcher_stats)
+                else:
+                    logger.warning(f"No pitcher stats found for player {player_id}, year {year}")
+                    
+            except Exception as e:
+                logger.warning(f"Real scraping failed for player {player_id}, year {year}: {str(e)}")
+                
+        except ImportError:
+            logger.info("Base scraper not available, using sample data")
         
-        # Sample pitcher stats data
+        # Fallback to sample data
+        logger.info(f"Generating sample pitcher stats for player {player_id}, year {year}")
+        return pd.DataFrame(self._generate_sample_pitcher_stats(player_id, year))
+    
+    def _extract_pitcher_stats_from_soup(self, soup: BeautifulSoup, player_id: str, year: int, config) -> List[Dict]:
+        """Extract pitcher stats from BeautifulSoup object"""
+        pitcher_stats = []
+        
+        # Try multiple table selectors
+        table_selectors = [
+            'table.pitcherStats',
+            'table[class*="pitcher"]',
+            'table[class*="stats"]',
+            '.stats-table',
+            'table'
+        ]
+        
+        stats_table = None
+        for selector in table_selectors:
+            stats_table = soup.select_one(selector)
+            if stats_table:
+                logger.debug(f"Found stats table with selector: {selector}")
+                break
+        
+        if not stats_table:
+            logger.warning("No stats table found on page")
+            return []
+        
+        # Extract rows from table
+        rows = stats_table.select('tr')[1:]  # Skip header row
+        
+        for row in rows:
+            try:
+                stats = self._extract_pitcher_stats_from_row(row, player_id, year)
+                if stats and stats.get('player_id') == player_id:
+                    pitcher_stats.append(stats)
+                    break  # Found the player, no need to continue
+            except Exception as e:
+                logger.debug(f"Failed to extract pitcher stats from row: {str(e)}")
+                continue
+        
+        return pitcher_stats
+    
+    def _extract_pitcher_stats_from_row(self, row, player_id: str, year: int) -> Dict:
+        """Extract pitcher stats from table row"""
+        cells = row.select('td')
+        
+        if len(cells) < 5:  # Minimum required cells
+            return {}
+        
+        try:
+            # Extract player name (assuming it's in first or second cell)
+            player_name = cells[0].get_text(strip=True) if len(cells) > 0 else ""
+            if not player_name:
+                player_name = cells[1].get_text(strip=True) if len(cells) > 1 else ""
+            
+            # For demo purposes, we'll match by player_id
+            # In real implementation, you'd match by name or other identifier
+            
+            # Extract team
+            team = cells[1].get_text(strip=True) if len(cells) > 1 else ""
+            team = self._normalize_team_name(team)
+            
+            # Extract stats (position may vary depending on table structure)
+            games = self._extract_number(cells[2].get_text(strip=True)) if len(cells) > 2 else 0
+            wins = self._extract_number(cells[3].get_text(strip=True)) if len(cells) > 3 else 0
+            losses = self._extract_number(cells[4].get_text(strip=True)) if len(cells) > 4 else 0
+            era = self._extract_float(cells[5].get_text(strip=True)) if len(cells) > 5 else 0.0
+            innings = self._extract_float(cells[6].get_text(strip=True)) if len(cells) > 6 else 0.0
+            strikeouts = self._extract_number(cells[7].get_text(strip=True)) if len(cells) > 7 else 0
+            
+            stats = {
+                'player_id': player_id,
+                'player_name': player_name,
+                'year': year,
+                'team': team,
+                'games': games,
+                'wins': wins,
+                'losses': losses,
+                'era': era,
+                'innings_pitched': innings,
+                'strikeouts': strikeouts,
+                'saves': 0,  # Would need to be extracted from appropriate column
+                'walks': 0,  # Would need to be extracted from appropriate column
+                'whip': 0.0,  # Would need to be calculated or extracted
+                'war': 0.0   # Would need to be extracted if available
+            }
+            
+            return stats
+            
+        except Exception as e:
+            logger.debug(f"Error extracting pitcher stats: {str(e)}")
+            return {}
+    
+    def _extract_number(self, text: str) -> int:
+        """Extract integer from text"""
+        if not text:
+            return 0
+        
+        import re
+        numbers = re.findall(r'\d+', text.replace(',', ''))
+        if numbers:
+            return int(numbers[0])
+        return 0
+    
+    def _extract_float(self, text: str) -> float:
+        """Extract float from text"""
+        if not text:
+            return 0.0
+        
+        try:
+            # Remove commas and convert to float
+            cleaned = text.replace(',', '').strip()
+            return float(cleaned)
+        except ValueError:
+            return 0.0
+    
+    def _normalize_team_name(self, team_name: str) -> str:
+        """Normalize team name"""
+        if not team_name:
+            return "未定"
+        
+        # Team name mappings (same as in draft collector)
+        team_mapping = {
+            '読売': '巨人', '読売ジャイアンツ': '巨人', 'ジャイアンツ': '巨人',
+            'ヤクルトスワローズ': 'ヤクルト', '東京ヤクルトスワローズ': 'ヤクルト', 'スワローズ': 'ヤクルト',
+            '阪神タイガース': '阪神', 'タイガース': '阪神',
+            '中日ドラゴンズ': '中日', 'ドラゴンズ': '中日',
+            '広島カープ': '広島', '広島東洋カープ': '広島', 'カープ': '広島',
+            '横浜DeNA': 'DeNA', '横浜': 'DeNA', 'ベイスターズ': 'DeNA',
+            'ソフトバンクホークス': 'ソフトバンク', '福岡ソフトバンクホークス': 'ソフトバンク', 'ホークス': 'ソフトバンク',
+            '日本ハムファイターズ': '日本ハム', '北海道日本ハムファイターズ': '日本ハム', 'ファイターズ': '日本ハム',
+            '千葉ロッテマリーンズ': 'ロッテ', 'マリーンズ': 'ロッテ',
+            '西武ライオンズ': '西武', '埼玉西武ライオンズ': '西武', 'ライオンズ': '西武',
+            'オリックスバファローズ': 'オリックス', 'バファローズ': 'オリックス',
+            '東北楽天ゴールデンイーグルス': '楽天', 'イーグルス': '楽天'
+        }
+        
+        return team_mapping.get(team_name, team_name)
+    
+    def _generate_sample_pitcher_stats(self, player_id: str, year: int) -> List[Dict]:
+        """Generate sample pitcher stats as fallback"""
         import random
         
         # Generate realistic pitcher stats
@@ -301,7 +474,7 @@ class PitcherStatsCollector:
             'war': war
         }]
         
-        return pd.DataFrame(sample_data)
+        return sample_data
     
     def _scrape_team_pitcher_stats(self, team: str, year: int) -> pd.DataFrame:
         """

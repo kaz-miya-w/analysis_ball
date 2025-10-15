@@ -8,19 +8,26 @@ from datetime import datetime, timedelta
 from logging.handlers import RotatingFileHandler
 from flask import Flask, render_template, jsonify, session, request, g
 from flask_session import Session
-from config import Config
+from config import get_analytics_config
 from database import init_db
 
-def create_app(config_class=Config):
+def create_app(config_class=None):
     """Application factory pattern"""
     app = Flask(__name__)
-    app.config.from_object(config_class)
+    
+    # Configure Flask app with default settings
+    app.config.update({
+        'SECRET_KEY': 'baseball-analytics-secret-key-change-in-production',
+        'SESSION_TIMEOUT': 3600,
+        'DEBUG': True,
+        'TESTING': False
+    })
     
     # Configure session
     configure_session(app)
     
     # Initialize database
-    init_db(app)
+    init_db()
     
     # Configure logging
     configure_logging(app)

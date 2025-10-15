@@ -72,8 +72,14 @@ class DraftDataCollector:
             logger.info(f"Successfully collected {len(cleaned_data)} draft picks for {year}")
             return cleaned_data
             
+        except ValueError as e:
+            logger.error(f"Invalid input for draft data collection: {str(e)}")
+            raise
+        except requests.RequestException as e:
+            logger.error(f"Network error during draft data collection: {str(e)}")
+            raise
         except Exception as e:
-            logger.error(f"Error collecting draft data for {year}: {str(e)}")
+            logger.error(f"Unexpected error collecting draft data for {year}: {str(e)}")
             raise
     
     def get_draft_picks_by_year(self, start_year: int, end_year: int) -> pd.DataFrame:
@@ -211,8 +217,8 @@ class DraftDataCollector:
     
     def _scrape_draft_data(self, year: int) -> pd.DataFrame:
         """
-        実際のWebスクレイピング処理（デモ用サンプルデータ）
-        Actual web scraping implementation (sample data for demo)
+        実際のWebスクレイピング処理
+        Actual web scraping implementation with fallback to sample data
         
         Args:
             year: Year to scrape
@@ -220,12 +226,189 @@ class DraftDataCollector:
         Returns:
             DataFrame with scraped draft data
         """
-        # For demonstration purposes, we'll return sample data
-        # In real implementation, this would scrape from actual NPB website
+        try:
+            # Try to import and use the base scraper
+            from .base_web_scraper import BaseWebScraper, ScrapingException, DataExtractionException
+            from config.scraping_config_manager import get_config
+            
+            config = get_config()
+            
+            # Attempt real scraping first
+            logger.info(f"Attempting to scrape real draft data for year {year}")
+            
+            try:
+                # Get draft URL for the year
+                draft_url = config.get_url('draft_year_pattern', year=year)
+                logger.info(f"Scraping draft data from: {draft_url}")
+                
+                # Make request to draft page
+                response = self._make_request(draft_url)
+                soup = BeautifulSoup(response.content, 'html.parser')
+                
+                # Try to extract draft data from the page
+                draft_picks = self._extract_draft_picks_from_soup(soup, year, config)
+                
+                if draft_picks:
+                    logger.info(f"Successfully scraped {len(draft_picks)} draft picks for year {year}")
+                    return pd.DataFrame(draft_picks)
+                else:
+                    logger.warning(f"No draft picks found on page for year {year}")
+                    
+            except Exception as e:
+                logger.warning(f"Real scraping failed for year {year}: {str(e)}")
+                
+        except ImportError:
+            logger.info("Base scraper not available, using sample data")
         
-        logger.info(f"Scraping draft data for year {year} (using sample data)")
+        # Fallback to sample data
+        logger.info(f"Generating sample draft data for year {year}")
+        return pd.DataFrame(self._generate_sample_draft_data(year))
+    
+    def _extract_draft_picks_from_soup(self, soup: BeautifulSoup, year: int, config) -> List[Dict]:
+        """Extract draft picks from BeautifulSoup object"""
+        draft_picks = []
         
-        # Sample draft data structure
+        # Try multiple table selectors
+        table_selectors = [
+            'table.draftTable',
+            'table[class*="draft"]',
+            'table[id*="draft"]',
+            '.draft-table',
+            'table'
+        ]
+        
+        draft_table = None
+        for selector in table_selectors:
+            draft_table = soup.select_one(selector)
+            if draft_table:
+                logger.debug(f"Found draft table with selector: {selector}")
+                break
+        
+        if not draft_table:
+            logger.warning("No draft table found on page")
+            return []
+        
+        # Extract rows from table
+        rows = draft_table.select('tr')[1:]  # Skip header row
+        
+        pick_number = 1
+        for row in rows:
+            try:
+                draft_pick = self._extract_draft_pick_from_row(row, year, pick_number)
+                if draft_pick and draft_pick.get('player_name'):
+                    draft_picks.append(draft_pick)
+                    pick_number += 1
+            except Exception as e:
+                logger.debug(f"Failed to extract draft pick from row: {str(e)}")
+                continue
+        
+        return draft_picks
+    
+    def _extract_draft_pick_from_row(self, row, year: int, pick_number: int) -> Dict:
+        """Extract draft pick data from table row"""
+        cells = row.select('td')
+        
+        if len(cells) < 3:  # Minimum required cells
+            return {}
+        
+        # Extract data from cells (position-based fallback)
+        try:
+            # Try to extract round number
+            round_text = cells[0].get_text(strip=True) if len(cells) > 0 else ""
+            round_num = self._extract_number(round_text) or 1
+            
+            # Extract player name
+            player_name = cells[1].get_text(strip=True) if len(cells) > 1 else ""
+            if not player_name:
+                return {}
+            
+            # Extract team
+            team = cells[2].get_text(strip=True) if len(cells) > 2 else ""
+            team = self._normalize_team_name(team)
+            
+            # Extract position
+            position = cells[3].get_text(strip=True) if len(cells) > 3 else ""
+            position = self._normalize_position(position)
+            
+            # Extract school/organization
+            school = cells[4].get_text(strip=True) if len(cells) > 4 else ""
+            
+            draft_pick = {
+                'year': year,
+                'round': int(round_num),
+                'pick_number': pick_number,
+                'player_name': player_name,
+                'team': team,
+                'position': position,
+                'draft_type': '新人選手選択会議',
+                'high_school': school if '高校' in school else None,
+                'university': school if '大学' in school else None
+            }
+            
+            return draft_pick
+            
+        except Exception as e:
+            logger.debug(f"Error extracting draft pick: {str(e)}")
+            return {}
+    
+    def _extract_number(self, text: str) -> Optional[int]:
+        """Extract number from text"""
+        if not text:
+            return None
+        
+        # Remove non-numeric characters and extract first number
+        import re
+        numbers = re.findall(r'\d+', text)
+        if numbers:
+            return int(numbers[0])
+        return None
+    
+    def _normalize_team_name(self, team_name: str) -> str:
+        """Normalize team name"""
+        if not team_name:
+            return "未定"
+        
+        # Team name mappings
+        team_mapping = {
+            '読売': '巨人', '読売ジャイアンツ': '巨人', 'ジャイアンツ': '巨人',
+            'ヤクルトスワローズ': 'ヤクルト', '東京ヤクルトスワローズ': 'ヤクルト', 'スワローズ': 'ヤクルト',
+            '阪神タイガース': '阪神', 'タイガース': '阪神',
+            '中日ドラゴンズ': '中日', 'ドラゴンズ': '中日',
+            '広島カープ': '広島', '広島東洋カープ': '広島', 'カープ': '広島',
+            '横浜DeNA': 'DeNA', '横浜': 'DeNA', 'ベイスターズ': 'DeNA',
+            'ソフトバンクホークス': 'ソフトバンク', '福岡ソフトバンクホークス': 'ソフトバンク', 'ホークス': 'ソフトバンク',
+            '日本ハムファイターズ': '日本ハム', '北海道日本ハムファイターズ': '日本ハム', 'ファイターズ': '日本ハム',
+            '千葉ロッテマリーンズ': 'ロッテ', 'マリーンズ': 'ロッテ',
+            '西武ライオンズ': '西武', '埼玉西武ライオンズ': '西武', 'ライオンズ': '西武',
+            'オリックスバファローズ': 'オリックス', 'バファローズ': 'オリックス',
+            '東北楽天ゴールデンイーグルス': '楽天', 'イーグルス': '楽天'
+        }
+        
+        return team_mapping.get(team_name, team_name)
+    
+    def _normalize_position(self, position: str) -> str:
+        """Normalize position name"""
+        if not position:
+            return "未定"
+        
+        position_mapping = {
+            'P': '投手', 'ピッチャー': '投手', 'pitcher': '投手',
+            'C': '捕手', 'キャッチャー': '捕手', 'catcher': '捕手',
+            'IF': '内野手', 'infielder': '内野手',
+            '一塁手': '内野手', '1B': '内野手',
+            '二塁手': '内野手', '2B': '内野手',
+            '三塁手': '内野手', '3B': '内野手',
+            '遊撃手': '内野手', 'SS': '内野手',
+            'OF': '外野手', 'outfielder': '外野手',
+            '左翼手': '外野手', 'LF': '外野手',
+            '中堅手': '外野手', 'CF': '外野手',
+            '右翼手': '外野手', 'RF': '外野手'
+        }
+        
+        return position_mapping.get(position, position)
+    
+    def _generate_sample_draft_data(self, year: int) -> List[Dict]:
+        """Generate sample draft data as fallback"""
         sample_data = []
         
         # Generate sample draft picks for the year
@@ -258,7 +441,7 @@ class DraftDataCollector:
                 
                 pick_number += 1
         
-        return pd.DataFrame(sample_data)
+        return sample_data
     
     def _validate_year(self, year: int) -> bool:
         """

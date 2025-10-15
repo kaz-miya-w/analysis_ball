@@ -1,0 +1,46 @@
+{
+  "report_period": {
+    "start_date": "2025-10-06T22:24:17.529420",
+    "end_date": "2025-10-13T22:24:17.529450",
+    "days": 7
+  },
+  "summary": {
+    "total_checks": 44,
+    "passed_checks": 37,
+    "failed_checks": 7,
+    "tables_monitored": 6,
+    "overall_health_score": 0.8409090909090909
+  },
+  "metrics_trend": {
+    "daily_pass_rates": [
+      {
+        "date": "2025-10-10",
+        "pass_rate": 0.85,
+        "total_checks": 20
+      },
+      {
+        "date": "2025-10-13",
+        "pass_rate": 0.8333333333333334,
+        "total_checks": 24
+      }
+    ]
+  },
+  "alerts_summary": {
+    "total_alerts": 0,
+    "alerts_by_type": []
+  },
+  "cleaning_summary": {
+    "total_records_cleaned": 50,
+    "cleaning_operations": [
+      {
+        "table": "demo_table",
+        "operation": "remove_duplicates",
+        "records_modified": 50,
+        "count": 1
+      }
+    ]
+  },
+  "recommendations": [
+    "Data quality appears to be stable. Continue monitoring."
+  ]
+}

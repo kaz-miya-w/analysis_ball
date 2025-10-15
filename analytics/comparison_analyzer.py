@@ -34,14 +34,45 @@ class ComparisonAnalyzer:
         self.draft_analyzer = DraftSuccessAnalyzer(db_session)
         self.career_analyzer = PlayerCareerAnalyzer(db_session)
         
-        # 比較分析用の閾値設定
-        self.comparison_thresholds = {
-            'war_excellent': 20.0,
-            'war_good': 10.0,
-            'war_average': 5.0,
-            'min_career_years': 3,
-            'significant_sample_size': 10
-        }
+        # 設定管理システムを初期化
+        try:
+            from config.analytics_config_manager import get_analytics_config
+            self.config = get_analytics_config()
+        except ImportError:
+            logger.warning("Analytics config manager not available, using default thresholds")
+            self.config = None
+        
+        # 比較分析用の閾値設定（設定ファイルから読み込み、フォールバック付き）
+        self.comparison_thresholds = self._load_comparison_thresholds()
+    
+    def _load_comparison_thresholds(self) -> Dict[str, float]:
+        """
+        比較分析用閾値を設定ファイルから読み込み
+        Load comparison thresholds from configuration file
+        
+        Returns:
+            閾値設定辞書
+        """
+        if self.config:
+            # 設定ファイルから読み込み
+            performance_tiers = self.config.get_performance_tier_thresholds('batter')  # デフォルトとして打者を使用
+            
+            return {
+                'war_excellent': performance_tiers.get('elite', {}).get('war_min', 20.0),
+                'war_good': performance_tiers.get('good', {}).get('war_min', 10.0),
+                'war_average': performance_tiers.get('average', {}).get('war_min', 5.0),
+                'min_career_years': self.config.get('success_thresholds.draft_success.career_thresholds.min_seasons', 3),
+                'significant_sample_size': self.config.get('analysis_parameters.statistical.min_sample_size', 10)
+            }
+        else:
+            # フォールバック値
+            return {
+                'war_excellent': 20.0,
+                'war_good': 10.0,
+                'war_average': 5.0,
+                'min_career_years': 3,
+                'significant_sample_size': 10
+            }
     
     def compare_draft_classes_by_year(self, years: List[int]) -> pd.DataFrame:
         """年度別ドラフトクラス比較分析
@@ -369,54 +400,15 @@ class ComparisonAnalyzer:
         try:
             # 基本分析結果が空の場合のデフォルト値を設定
             if not base_analysis:
-                base_analysis = {
-                    'team': team,
-                    'total_picks': 0,
-                    'successful_picks': 0,
-                    'overall_success_rate': 0.0,
-                    'average_war': 0.0,
-                    'total_war_produced': 0.0
-                }
+                base_analysis = self._get_default_team_analysis(team)
             
             # 1巡目の成功率を計算
-            first_round_picks = self.db_session.query(DraftPick).filter(
-                and_(
-                    DraftPick.team == team,
-                    DraftPick.year.in_(years),
-                    DraftPick.round == 1
-                )
-            ).all()
-            
-            first_round_success = 0
-            for pick in first_round_picks:
-                career_eval = self._evaluate_player_career(pick)
-                if career_eval['is_successful']:
-                    first_round_success += 1
-            
-            first_round_success_rate = (
-                first_round_success / len(first_round_picks) 
-                if first_round_picks else 0.0
-            )
+            first_round_data = self._get_picks_by_round_range(team, years, [1])
+            first_round_success_rate = self._calculate_success_rate_for_picks(first_round_data)
             
             # 後半順位（4巡目以降）の成功率を計算
-            late_round_picks = self.db_session.query(DraftPick).filter(
-                and_(
-                    DraftPick.team == team,
-                    DraftPick.year.in_(years),
-                    DraftPick.round >= 4
-                )
-            ).all()
-            
-            late_round_success = 0
-            for pick in late_round_picks:
-                career_eval = self._evaluate_player_career(pick)
-                if career_eval['is_successful']:
-                    late_round_success += 1
-            
-            late_round_success_rate = (
-                late_round_success / len(late_round_picks) 
-                if late_round_picks else 0.0
-            )
+            late_round_data = self._get_picks_by_round_range(team, years, range(4, 21))
+            late_round_success_rate = self._calculate_success_rate_for_picks(late_round_data)
             
             # ドラフト効率性スコア（平均WAR）
             draft_efficiency = base_analysis.get('average_war', 0.0)
@@ -424,9 +416,9 @@ class ComparisonAnalyzer:
             # 詳細分析結果を統合
             enhanced = {
                 **base_analysis,
-                'first_round_picks': len(first_round_picks),
+                'first_round_picks': len(first_round_data),
                 'first_round_success_rate': first_round_success_rate,
-                'late_round_picks': len(late_round_picks),
+                'late_round_picks': len(late_round_data),
                 'late_round_success_rate': late_round_success_rate,
                 'draft_efficiency': draft_efficiency
             }
@@ -435,22 +427,96 @@ class ComparisonAnalyzer:
             
         except Exception as e:
             logger.warning(f"Error enhancing team analysis for {team}: {e}")
-            # 基本分析結果が空の場合のデフォルト値を返す
-            if not base_analysis:
-                return {
-                    'team': team,
-                    'total_picks': 0,
-                    'successful_picks': 0,
-                    'overall_success_rate': 0.0,
-                    'average_war': 0.0,
-                    'total_war_produced': 0.0,
-                    'first_round_picks': 0,
-                    'first_round_success_rate': 0.0,
-                    'late_round_picks': 0,
-                    'late_round_success_rate': 0.0,
-                    'draft_efficiency': 0.0
-                }
-            return base_analysis
+            return self._get_default_team_analysis(team)
+    
+    def _get_picks_by_round_range(self, team: str, years: List[int], round_range) -> List:
+        """
+        指定チーム・年度・ラウンド範囲のドラフト指名を取得
+        Get draft picks for specified team, years, and round range
+        
+        Args:
+            team: チーム名
+            years: 対象年度リスト
+            round_range: ラウンド範囲（リストまたはrange）
+            
+        Returns:
+            ドラフト指名のリスト
+        """
+        try:
+            # round_rangeをリストに変換
+            if isinstance(round_range, range):
+                rounds = list(round_range)
+            elif isinstance(round_range, (list, tuple)):
+                rounds = list(round_range)
+            else:
+                rounds = [round_range]
+            
+            picks = self.db_session.query(DraftPick).filter(
+                and_(
+                    DraftPick.team == team,
+                    DraftPick.year.in_(years),
+                    DraftPick.round.in_(rounds)
+                )
+            ).all()
+            
+            return picks
+            
+        except Exception as e:
+            logger.error(f"Error getting picks for team {team}, rounds {round_range}: {e}")
+            return []
+    
+    def _calculate_success_rate_for_picks(self, picks: List) -> float:
+        """
+        指定されたドラフト指名リストの成功率を計算
+        Calculate success rate for given list of draft picks
+        
+        Args:
+            picks: ドラフト指名のリスト
+            
+        Returns:
+            成功率（0.0-1.0）
+        """
+        if not picks:
+            return 0.0
+        
+        try:
+            successful_count = 0
+            
+            for pick in picks:
+                career_eval = self._evaluate_player_career(pick)
+                if career_eval['is_successful']:
+                    successful_count += 1
+            
+            return successful_count / len(picks)
+            
+        except Exception as e:
+            logger.error(f"Error calculating success rate for picks: {e}")
+            return 0.0
+    
+    def _get_default_team_analysis(self, team: str) -> Dict:
+        """
+        デフォルトのチーム分析結果を取得
+        Get default team analysis result
+        
+        Args:
+            team: チーム名
+            
+        Returns:
+            デフォルト分析結果辞書
+        """
+        return {
+            'team': team,
+            'total_picks': 0,
+            'successful_picks': 0,
+            'overall_success_rate': 0.0,
+            'average_war': 0.0,
+            'total_war_produced': 0.0,
+            'first_round_picks': 0,
+            'first_round_success_rate': 0.0,
+            'late_round_picks': 0,
+            'late_round_success_rate': 0.0,
+            'draft_efficiency': 0.0
+        }
     
     def _calculate_team_grade(self, row: pd.Series) -> str:
         """球団のドラフト成績グレードを計算

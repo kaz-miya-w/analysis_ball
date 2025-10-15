@@ -1,0 +1,622 @@
+{
+  "timestamp": "2025-10-13T22:24:17.369481",
+  "overall_status": "FAIL",
+  "tables_checked": [
+    "draft_picks",
+    "players",
+    "pitcher_stats",
+    "batter_stats",
+    "sqlite_sequence",
+    "data_cleaning_log"
+  ],
+  "issues_found": [
+    "Overall data completeness (80.74%) below threshold (95.00%)",
+    "Column 'high_school' has high missing rate: 65.57%",
+    "Column 'university' has high missing rate: 67.21%",
+    "Column 'draft_type' has high missing rate: 98.36%",
+    "Found 1 years with unusually low pick counts",
+    "Overall data completeness (90.91%) below threshold (95.00%)",
+    "Column 'retirement_date' has high missing rate: 100.00%",
+    "Found 236 records with inconsistent ERA calculations"
+  ],
+  "recommendations": [
+    "Review data collection processes and fix missing data issues",
+    "Investigate and fix missing data in column 'high_school'",
+    "Investigate and fix missing data in column 'university'",
+    "Investigate and fix missing data in column 'draft_type'",
+    "Verify data completeness for years with low pick counts",
+    "Review data collection processes and fix missing data issues",
+    "Investigate and fix missing data in column 'retirement_date'",
+    "Review ERA calculations and source data"
+  ],
+  "metrics": {
+    "draft_picks": {
+      "table_name": "draft_picks",
+      "status": "FAIL",
+      "issues": [
+        "Overall data completeness (80.74%) below threshold (95.00%)",
+        "Column 'high_school' has high missing rate: 65.57%",
+        "Column 'university' has high missing rate: 67.21%",
+        "Column 'draft_type' has high missing rate: 98.36%",
+        "Found 1 years with unusually low pick counts"
+      ],
+      "recommendations": [
+        "Review data collection processes and fix missing data issues",
+        "Investigate and fix missing data in column 'high_school'",
+        "Investigate and fix missing data in column 'university'",
+        "Investigate and fix missing data in column 'draft_type'",
+        "Verify data completeness for years with low pick counts"
+      ],
+      "metrics": {
+        "completeness": {
+          "status": "FAIL",
+          "issues": [
+            "Overall data completeness (80.74%) below threshold (95.00%)",
+            "Column 'high_school' has high missing rate: 65.57%",
+            "Column 'university' has high missing rate: 67.21%",
+            "Column 'draft_type' has high missing rate: 98.36%"
+          ],
+          "recommendations": [
+            "Review data collection processes and fix missing data issues",
+            "Investigate and fix missing data in column 'high_school'",
+            "Investigate and fix missing data in column 'university'",
+            "Investigate and fix missing data in column 'draft_type'"
+          ],
+          "missing_rates": {
+            "id": 0.0,
+            "year": 0.0,
+            "round": 0.0,
+            "pick_number": 0.0,
+            "player_name": 0.0,
+            "team": 0.0,
+            "position": 0.0,
+            "high_school": 0.6557377049180327,
+            "university": 0.6721311475409836,
+            "draft_type": 0.9836065573770492,
+            "created_at": 0.0,
+            "updated_at": 0.0
+          },
+          "overall_completeness": 0.8073770491803279
+        },
+        "duplicates": {
+          "status": "PASS",
+          "issues": [
+            "Found 1 potential duplicates based on key fields: ['year', 'round', 'player_name']"
+          ],
+          "recommendations": [
+            "Review records with duplicate ['year', 'round', 'player_name']"
+          ],
+          "duplicate_count": 0,
+          "duplicate_rate": 0.0
+        },
+        "outliers": {
+          "status": "PASS",
+          "issues": [],
+          "recommendations": [],
+          "outlier_columns": {
+            "year": {
+              "count": 0,
+              "rate": 0.0,
+              "bounds": {
+                "lower": 2017.5,
+                "upper": 2029.5
+              }
+            },
+            "round": {
+              "count": 0,
+              "rate": 0.0,
+              "bounds": {
+                "lower": -1.0,
+                "upper": 7.0
+              }
+            },
+            "pick_number": {
+              "count": 0,
+              "rate": 0.0,
+              "bounds": {
+                "lower": -30.0,
+                "upper": 90.0
+              }
+            }
+          },
+          "overall_outlier_rate": 0.0
+        },
+        "consistency": {
+          "status": "FAIL",
+          "issues": [
+            "Found 1 years with unusually low pick counts"
+          ],
+          "recommendations": [
+            "Verify data completeness for years with low pick counts"
+          ],
+          "consistency_checks": {
+            "invalid_years": 0,
+            "invalid_rounds": 0,
+            "years_with_low_picks": 1
+          }
+        }
+      }
+    },
+    "players": {
+      "table_name": "players",
+      "status": "FAIL",
+      "issues": [
+        "Overall data completeness (90.91%) below threshold (95.00%)",
+        "Column 'retirement_date' has high missing rate: 100.00%"
+      ],
+      "recommendations": [
+        "Review data collection processes and fix missing data issues",
+        "Investigate and fix missing data in column 'retirement_date'"
+      ],
+      "metrics": {
+        "completeness": {
+          "status": "FAIL",
+          "issues": [
+            "Overall data completeness (90.91%) below threshold (95.00%)",
+            "Column 'retirement_date' has high missing rate: 100.00%"
+          ],
+          "recommendations": [
+            "Review data collection processes and fix missing data issues",
+            "Investigate and fix missing data in column 'retirement_date'"
+          ],
+          "missing_rates": {
+            "id": 0.0,
+            "name": 0.0,
+            "draft_pick_id": 0.0,
+            "birth_date": 0.0,
+            "debut_date": 0.0,
+            "retirement_date": 1.0,
+            "primary_position": 0.0,
+            "throws": 0.0,
+            "bats": 0.0,
+            "created_at": 0.0,
+            "updated_at": 0.0
+          },
+          "overall_completeness": 0.9090909090909091
+        },
+        "duplicates": {
+          "status": "PASS",
+          "issues": [],
+          "recommendations": [],
+          "duplicate_count": 0,
+          "duplicate_rate": 0.0
+        },
+        "outliers": {
+          "status": "PASS",
+          "issues": [],
+          "recommendations": [],
+          "outlier_columns": {},
+          "overall_outlier_rate": 0.0
+        },
+        "consistency": {
+          "status": "PASS",
+          "issues": [],
+          "recommendations": [],
+          "consistency_checks": {}
+        }
+      }
+    },
+    "pitcher_stats": {
+      "table_name": "pitcher_stats",
+      "status": "FAIL",
+      "issues": [
+        "Found 236 records with inconsistent ERA calculations"
+      ],
+      "recommendations": [
+        "Review ERA calculations and source data"
+      ],
+      "metrics": {
+        "completeness": {
+          "status": "PASS",
+          "issues": [],
+          "recommendations": [],
+          "missing_rates": {
+            "id": 0.0,
+            "player_id": 0.0,
+            "year": 0.0,
+            "team": 0.0,
+            "games": 0.0,
+            "wins": 0.0,
+            "losses": 0.0,
+            "saves": 0.0,
+            "innings_pitched": 0.0,
+            "earned_runs": 0.0,
+            "era": 0.0,
+            "strikeouts": 0.0,
+            "walks": 0.0,
+            "whip": 0.0,
+            "war": 0.0,
+            "created_at": 0.0,
+            "updated_at": 0.0
+          },
+          "overall_completeness": 1.0
+        },
+        "duplicates": {
+          "status": "PASS",
+          "issues": [],
+          "recommendations": [],
+          "duplicate_count": 0,
+          "duplicate_rate": 0.0
+        },
+        "outliers": {
+          "status": "PASS",
+          "issues": [],
+          "recommendations": [],
+          "outlier_columns": {
+            "year": {
+              "count": 2,
+              "rate": 0.008403361344537815,
+              "bounds": {
+                "lower": 2022.0,
+                "upper": 2022.0
+              }
+            },
+            "games": {
+              "count": 0,
+              "rate": 0.0,
+              "bounds": {
+                "lower": -28.875,
+                "upper": 94.125
+              }
+            },
+            "wins": {
+              "count": 0,
+              "rate": 0.0,
+              "bounds": {
+                "lower": -11.5,
+                "upper": 32.5
+              }
+            },
+            "losses": {
+              "count": 0,
+              "rate": 0.0,
+              "bounds": {
+                "lower": -9.0,
+                "upper": 23.0
+              }
+            },
+            "saves": {
+              "count": 0,
+              "rate": 0.0,
+              "bounds": {
+                "lower": 0.0,
+                "upper": 0.0
+              }
+            },
+            "innings_pitched": {
+              "count": 0,
+              "rate": 0.0,
+              "bounds": {
+                "lower": -69.95,
+                "upper": 294.45000000000005
+              }
+            },
+            "earned_runs": {
+              "count": 2,
+              "rate": 0.008403361344537815,
+              "bounds": {
+                "lower": 0.0,
+                "upper": 0.0
+              }
+            },
+            "era": {
+              "count": 20,
+              "rate": 0.08403361344537816,
+              "bounds": {
+                "lower": -4.713749999999999,
+                "upper": 12.51625
+              }
+            },
+            "strikeouts": {
+              "count": 0,
+              "rate": 0.0,
+              "bounds": {
+                "lower": -92.75,
+                "upper": 369.25
+              }
+            },
+            "walks": {
+              "count": 2,
+              "rate": 0.008403361344537815,
+              "bounds": {
+                "lower": 0.0,
+                "upper": 0.0
+              }
+            },
+            "whip": {
+              "count": 2,
+              "rate": 0.008403361344537815,
+              "bounds": {
+                "lower": 0.0,
+                "upper": 0.0
+              }
+            },
+            "war": {
+              "count": 2,
+              "rate": 0.008403361344537815,
+              "bounds": {
+                "lower": 0.0,
+                "upper": 0.0
+              }
+            }
+          },
+          "overall_outlier_rate": 0.01050420168067227
+        },
+        "consistency": {
+          "status": "FAIL",
+          "issues": [
+            "Found 236 records with inconsistent ERA calculations"
+          ],
+          "recommendations": [
+            "Review ERA calculations and source data"
+          ],
+          "consistency_checks": {
+            "inconsistent_era": 236
+          }
+        }
+      }
+    },
+    "batter_stats": {
+      "table_name": "batter_stats",
+      "status": "PASS",
+      "issues": [],
+      "recommendations": [],
+      "metrics": {
+        "completeness": {
+          "status": "PASS",
+          "issues": [],
+          "recommendations": [],
+          "missing_rates": {
+            "id": 0.0,
+            "player_id": 0.0,
+            "year": 0.0,
+            "team": 0.0,
+            "games": 0.0,
+            "at_bats": 0.0,
+            "hits": 0.0,
+            "doubles": 0.0,
+            "triples": 0.0,
+            "home_runs": 0.0,
+            "rbis": 0.0,
+            "runs": 0.0,
+            "stolen_bases": 0.0,
+            "batting_average": 0.0,
+            "on_base_percentage": 0.0,
+            "slugging_percentage": 0.0,
+            "ops": 0.0,
+            "war": 0.0,
+            "created_at": 0.0,
+            "updated_at": 0.0
+          },
+          "overall_completeness": 1.0
+        },
+        "duplicates": {
+          "status": "PASS",
+          "issues": [],
+          "recommendations": [],
+          "duplicate_count": 0,
+          "duplicate_rate": 0.0
+        },
+        "outliers": {
+          "status": "PASS",
+          "issues": [],
+          "recommendations": [],
+          "outlier_columns": {
+            "year": {
+              "count": 2,
+              "rate": 0.006779661016949152,
+              "bounds": {
+                "lower": 2022.0,
+                "upper": 2022.0
+              }
+            },
+            "games": {
+              "count": 0,
+              "rate": 0.0,
+              "bounds": {
+                "lower": -35.0,
+                "upper": 205.0
+              }
+            },
+            "at_bats": {
+              "count": 0,
+              "rate": 0.0,
+              "bounds": {
+                "lower": -151.75,
+                "upper": 842.25
+              }
+            },
+            "hits": {
+              "count": 5,
+              "rate": 0.01694915254237288,
+              "bounds": {
+                "lower": -53.5,
+                "upper": 182.5
+              }
+            },
+            "doubles": {
+              "count": 2,
+              "rate": 0.006779661016949152,
+              "bounds": {
+                "lower": 0.0,
+                "upper": 0.0
+              }
+            },
+            "triples": {
+              "count": 2,
+              "rate": 0.006779661016949152,
+              "bounds": {
+                "lower": 0.0,
+                "upper": 0.0
+              }
+            },
+            "home_runs": {
+              "count": 0,
+              "rate": 0.0,
+              "bounds": {
+                "lower": -17.5,
+                "upper": 58.5
+              }
+            },
+            "rbis": {
+              "count": 0,
+              "rate": 0.0,
+              "bounds": {
+                "lower": -60.25,
+                "upper": 193.75
+              }
+            },
+            "runs": {
+              "count": 2,
+              "rate": 0.006779661016949152,
+              "bounds": {
+                "lower": 0.0,
+                "upper": 0.0
+              }
+            },
+            "stolen_bases": {
+              "count": 2,
+              "rate": 0.006779661016949152,
+              "bounds": {
+                "lower": 0.0,
+                "upper": 0.0
+              }
+            },
+            "batting_average": {
+              "count": 0,
+              "rate": 0.0,
+              "bounds": {
+                "lower": -0.08674999999999994,
+                "upper": 0.51125
+              }
+            },
+            "on_base_percentage": {
+              "count": 2,
+              "rate": 0.006779661016949152,
+              "bounds": {
+                "lower": 0.0,
+                "upper": 0.0
+              }
+            },
+            "slugging_percentage": {
+              "count": 2,
+              "rate": 0.006779661016949152,
+              "bounds": {
+                "lower": 0.0,
+                "upper": 0.0
+              }
+            },
+            "ops": {
+              "count": 2,
+              "rate": 0.006779661016949152,
+              "bounds": {
+                "lower": 0.0,
+                "upper": 0.0
+              }
+            },
+            "war": {
+              "count": 2,
+              "rate": 0.006779661016949152,
+              "bounds": {
+                "lower": 0.0,
+                "upper": 0.0
+              }
+            }
+          },
+          "overall_outlier_rate": 0.00519774011299435
+        },
+        "consistency": {
+          "status": "PASS",
+          "issues": [],
+          "recommendations": [],
+          "consistency_checks": {
+            "inconsistent_batting_avg": 0,
+            "inconsistent_ops": 0
+          }
+        }
+      }
+    },
+    "sqlite_sequence": {
+      "table_name": "sqlite_sequence",
+      "status": "PASS",
+      "issues": [],
+      "recommendations": [],
+      "metrics": {
+        "completeness": {
+          "status": "PASS",
+          "issues": [],
+          "recommendations": [],
+          "missing_rates": {
+            "name": 0.0,
+            "seq": 0.0
+          },
+          "overall_completeness": 1.0
+        },
+        "duplicates": {
+          "status": "PASS",
+          "issues": [],
+          "recommendations": [],
+          "duplicate_count": 0,
+          "duplicate_rate": 0.0
+        },
+        "outliers": {
+          "status": "PASS",
+          "issues": [],
+          "recommendations": [],
+          "outlier_columns": {},
+          "overall_outlier_rate": 0.0
+        },
+        "consistency": {
+          "status": "PASS",
+          "issues": [],
+          "recommendations": [],
+          "consistency_checks": {}
+        }
+      }
+    },
+    "data_cleaning_log": {
+      "table_name": "data_cleaning_log",
+      "status": "PASS",
+      "issues": [],
+      "recommendations": [],
+      "metrics": {
+        "completeness": {
+          "status": "PASS",
+          "issues": [],
+          "recommendations": [],
+          "missing_rates": {
+            "id": 0.0,
+            "timestamp": 0.0,
+            "table_name": 0.0,
+            "operation": 0.0,
+            "records_before": 0.0,
+            "records_after": 0.0,
+            "records_modified": 0.0,
+            "details": 0.0
+          },
+          "overall_completeness": 1.0
+        },
+        "duplicates": {
+          "status": "PASS",
+          "issues": [],
+          "recommendations": [],
+          "duplicate_count": 0,
+          "duplicate_rate": 0.0
+        },
+        "outliers": {
+          "status": "PASS",
+          "issues": [],
+          "recommendations": [],
+          "outlier_columns": {},
+          "overall_outlier_rate": 0.0
+        },
+        "consistency": {
+          "status": "PASS",
+          "issues": [],
+          "recommendations": [],
+          "consistency_checks": {}
+        }
+      }
+    }
+  }
+}

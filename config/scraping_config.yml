@@ -1,0 +1,160 @@
+# Baseball Analytics - Scraping Configuration
+# NPB (Nippon Professional Baseball) data scraping settings
+
+# Base URLs and endpoints
+urls:
+  npb_base: "https://npb.jp"
+  draft_base: "https://npb.jp/draft"
+  stats_base: "https://npb.jp/bis"
+  
+  # Draft data URLs by year
+  draft_year_pattern: "https://npb.jp/draft/{year}/"
+  
+  # Player stats URLs
+  pitcher_stats_pattern: "https://npb.jp/bis/{year}/stats/idp_p.html"
+  batter_stats_pattern: "https://npb.jp/bis/{year}/stats/idp_b.html"
+  
+  # Team specific URLs
+  team_roster_pattern: "https://npb.jp/bis/{year}/roster/{team_code}.html"
+
+# CSS Selectors for data extraction
+selectors:
+  draft:
+    # Draft pick table selectors
+    draft_table: "table.draftTable"
+    draft_rows: "tr.draftRow"
+    round_cell: "td.round"
+    pick_number_cell: "td.pickNumber"
+    player_name_cell: "td.playerName"
+    team_cell: "td.team"
+    position_cell: "td.position"
+    school_cell: "td.school"
+    
+  pitcher_stats:
+    # Pitcher statistics table selectors
+    stats_table: "table.pitcherStats"
+    player_rows: "tr.playerRow"
+    name_cell: "td.playerName"
+    team_cell: "td.team"
+    games_cell: "td.games"
+    wins_cell: "td.wins"
+    losses_cell: "td.losses"
+    era_cell: "td.era"
+    innings_cell: "td.innings"
+    strikeouts_cell: "td.strikeouts"
+    
+  batter_stats:
+    # Batter statistics table selectors
+    stats_table: "table.batterStats"
+    player_rows: "tr.playerRow"
+    name_cell: "td.playerName"
+    team_cell: "td.team"
+    games_cell: "td.games"
+    at_bats_cell: "td.atBats"
+    hits_cell: "td.hits"
+    avg_cell: "td.average"
+    hr_cell: "td.homeRuns"
+    rbi_cell: "td.rbi"
+
+# Team code mappings
+teams:
+  giants: 
+    code: "g"
+    name: "読売ジャイアンツ"
+    short_name: "巨人"
+  swallows:
+    code: "s"
+    name: "東京ヤクルトスワローズ"
+    short_name: "ヤクルト"
+  tigers:
+    code: "t"
+    name: "阪神タイガース"
+    short_name: "阪神"
+  dragons:
+    code: "d"
+    name: "中日ドラゴンズ"
+    short_name: "中日"
+  carp:
+    code: "c"
+    name: "広島東洋カープ"
+    short_name: "広島"
+  baystars:
+    code: "db"
+    name: "横浜DeNAベイスターズ"
+    short_name: "DeNA"
+  hawks:
+    code: "h"
+    name: "福岡ソフトバンクホークス"
+    short_name: "ソフトバンク"
+  fighters:
+    code: "f"
+    name: "北海道日本ハムファイターズ"
+    short_name: "日本ハム"
+  marines:
+    code: "m"
+    name: "千葉ロッテマリーンズ"
+    short_name: "ロッテ"
+  lions:
+    code: "l"
+    name: "埼玉西武ライオンズ"
+    short_name: "西武"
+  buffaloes:
+    code: "bs"
+    name: "オリックス・バファローズ"
+    short_name: "オリックス"
+  eagles:
+    code: "e"
+    name: "東北楽天ゴールデンイーグルス"
+    short_name: "楽天"
+
+# Request settings
+request_settings:
+  # User agent for requests
+  user_agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36"
+  
+  # Request delays (in seconds)
+  min_delay: 1.0
+  max_delay: 3.0
+  
+  # Timeout settings
+  connect_timeout: 10
+  read_timeout: 30
+  
+  # Retry settings
+  max_retries: 3
+  retry_delay: 5
+  backoff_factor: 2
+  
+  # Rate limiting
+  requests_per_minute: 20
+  burst_limit: 5
+
+# Data validation rules
+validation:
+  draft:
+    required_fields: ["year", "round", "player_name", "team"]
+    year_range: [1965, 2024]  # NPB draft history range
+    max_rounds: 20
+    
+  pitcher_stats:
+    required_fields: ["player_name", "team", "games"]
+    era_range: [0.00, 20.00]
+    games_range: [1, 200]
+    
+  batter_stats:
+    required_fields: ["player_name", "team", "games"]
+    avg_range: [0.000, 1.000]
+    games_range: [1, 200]
+
+# Cache settings
+cache:
+  enabled: true
+  ttl_hours: 24  # Time to live in hours
+  max_size_mb: 100  # Maximum cache size in MB
+  
+# Logging settings
+logging:
+  level: "INFO"
+  log_requests: true
+  log_responses: false  # Set to true for debugging
+  log_errors: true

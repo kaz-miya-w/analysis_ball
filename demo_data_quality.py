@@ -17,7 +17,7 @@ sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 
 from data_collector.data_quality_manager import DataQualityManager
 from database import init_db
-from config import Config
+from config import get_analytics_config
 
 # Configure logging
 logging.basicConfig(
